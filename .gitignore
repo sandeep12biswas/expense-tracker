@@ -1,0 +1,8 @@
+# Documents and archives (keep README.md)
+*.md
+!README.md
+*.zip
+*.docx
+
+# Documentation folder
+docs/
