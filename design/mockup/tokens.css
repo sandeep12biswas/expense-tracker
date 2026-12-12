@@ -1,0 +1,78 @@
+/* Family Expense Tracker — design tokens. See docs/04-ui-design.md §2. */
+:root {
+  --bg: #F5F6F3;
+  --surface: #FFFFFF;
+  --surface-muted: #F1F4F1;
+  --border: #E4E8E4;
+  --border-strong: #D5DBD6;
+  --ink: #16201D;
+  --ink-2: #3B4A45;
+  --ink-3: #5B6B66;
+  --accent: #0F766E;
+  --accent-hover: #115E59;
+  --accent-soft: #E0F2EF;
+  --on-accent: #FFFFFF;
+  --need: #0F766E;
+  --need-text: #0F5E57;
+  --need-bg: #E0F2EF;
+  --want: #D97706;
+  --want-solid: #B45309;
+  --want-text: #92400E;
+  --want-bg: #FEF3E2;
+  --positive: #15803D;
+  --negative: #B91C1C;
+  --negative-bar: #DC2626;
+  --warning-text: #7C2D12;
+  --warning-bg: #FFF7E8;
+  --hero: #16201D;
+  --hero-sub: #B9C6C1;
+  --hero-track: #2E3B37;
+  --hero-fill: #5EEAD4;
+  --backdrop: rgb(22 32 29 / 0.55);
+
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", Inter, system-ui, sans-serif;
+
+  --r-badge: 6px;
+  --r-field: 12px;
+  --r-card: 20px;
+  --r-sheet: 24px;
+  --r-chip: 999px;
+
+  --shadow-fab: 0 6px 16px rgb(15 118 110 / 0.35);
+  --shadow-sheet: 0 -8px 24px rgb(0 0 0 / 0.12);
+  --shadow-seg: 0 1px 3px rgb(0 0 0 / 0.12);
+
+  --sidebar-w: 240px;
+  --content-max: 1200px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0F1513;
+    --surface: #18201D;
+    --surface-muted: #212A27;
+    --border: #2A3430;
+    --border-strong: #3A4642;
+    --ink: #EEF2EF;
+    --ink-2: #C3CEC9;
+    --ink-3: #93A39D;
+    --accent: #2DD4BF;
+    --accent-hover: #5EEAD4;
+    --accent-soft: #123A35;
+    --on-accent: #0F1513;
+    --need: #2DD4BF;
+    --need-text: #99F6E4;
+    --need-bg: #123A35;
+    --want: #F59E0B;
+    --want-solid: #F59E0B;
+    --want-text: #FCD34D;
+    --want-bg: #3A2A10;
+    --positive: #4ADE80;
+    --negative: #F87171;
+    --negative-bar: #F87171;
+    --warning-text: #FDBA74;
+    --warning-bg: #3A2410;
+    --hero: #0A0F0D;
+  }
+}
