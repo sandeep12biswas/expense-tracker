@@ -59,3 +59,44 @@ export function sumPaise(values: Iterable<Paise>): Paise {
   }
   return total;
 }
+
+/** U+2212, the true minus sign the UI spec asks for (04-ui-design §2.3). */
+export const MINUS = '−';
+
+export interface FormatRupeesOptions {
+  /** 2 (default) for forms and import review, 0 for summaries (rounded half away from zero). */
+  decimals?: 0 | 2;
+  /**
+   * `auto` (default): `−` for negatives only. `always`: also `+` for positives (credits).
+   * `never`: the absolute value.
+   */
+  sign?: 'auto' | 'always' | 'never';
+}
+
+/** Groups digits the Indian way: `12345678` → `1,23,45,678`. */
+export function groupIndian(digits: string): string {
+  if (digits.length <= 3) return digits;
+  const head = digits.slice(0, -3).replace(/\B(?=(\d{2})+$)/g, ',');
+  return `${head},${digits.slice(-3)}`;
+}
+
+/**
+ * Formats paise as Indian rupees (NFR-12): `12345678` → `₹1,23,456.78`, `-45600` → `−₹456.00`.
+ * Uses integer arithmetic only, so it is exact for every safe-integer amount.
+ */
+export function formatRupees(
+  paise: Paise,
+  { decimals = 2, sign = 'auto' }: FormatRupeesOptions = {},
+): string {
+  assertPaise(paise);
+  const negative = paise < 0;
+  let abs = BigInt(Math.abs(paise));
+  if (decimals === 0) abs = ((abs + 50n) / 100n) * 100n;
+
+  const rupees = groupIndian(String(abs / 100n));
+  const body = decimals === 0 ? `₹${rupees}` : `₹${rupees}.${String(abs % 100n).padStart(2, '0')}`;
+
+  if (abs === 0n || sign === 'never') return body;
+  if (negative) return `${MINUS}${body}`;
+  return sign === 'always' ? `+${body}` : body;
+}
