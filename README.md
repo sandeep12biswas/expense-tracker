@@ -20,20 +20,58 @@ The service worker is only active in a production build. To try the installed, o
 
 ```bash
 npm run build        # type-checks and writes static files to dist/
-npm run start        # serves dist/ at http://localhost:4173
+npm run start        # serves dist/ at http://localhost:4173 (Node.js only)
 ```
 
 `localhost` counts as a secure origin, so the app can be installed from there on a laptop.
 
-### Deploying under a sub-path
+## Hosting
 
-GitHub Pages serves a project at `https://<user>.github.io/<repo>/`. Build with the base path set:
+The app is **static files only**: `npm run build` writes HTML, JS, CSS, icons and a service worker to
+`dist/`. There is no server code and no server-side secret; Google sign-in (when connected) uses the
+browser-only OAuth token flow with a public client ID. `npm run check:static` verifies the build.
+
+### On your own computer
+
+`npm run start` serves `dist/` with `scripts/serve.mjs`, a small server that needs nothing but
+Node.js 20+:
 
 ```bash
-BASE_PATH=/expense-tracker/ npm run build
+node scripts/serve.mjs --root dist --port 4173              # http://localhost:4173/
+node scripts/serve.mjs --root dist --base /expense-tracker/  # imitate GitHub Pages' path
 ```
 
-The manifest uses relative `start_url` and `scope`, so the same files work at any path.
+Any static server works, provided it serves `index.html` for unknown in-app paths.
+
+### On GitHub Pages
+
+`.github/workflows/pages.yml` builds with `BASE_PATH=/<repo>/` and deploys on every push to `main`.
+One-time setup by the repository owner:
+
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions.** This publishes the app at
+   `https://<user>.github.io/<repo>/`. Only app code is published; no data ever leaves your devices
+   except to your own Google Drive.
+2. Optional, once Google sign-in is set up: **Settings → Secrets and variables → Actions →
+   Variables → `VITE_GOOGLE_CLIENT_ID`**. A client ID is public, so it is a variable, not a secret.
+
+To build for a sub-path yourself: `BASE_PATH=/expense-tracker/ npm run build`. The manifest uses a
+relative `start_url` and `scope`, so the same files work at any path.
+
+### Other static hosts
+
+Netlify, Cloudflare Pages, Vercel, S3 or Azure Static Web Apps: upload `dist/` and configure a
+fallback from unknown paths to `index.html` (or copy it to `404.html`).
+
+### Configuration
+
+Copy `.env.example` to `.env.local`. Every `VITE_*` value is compiled into the public app, so never
+put a secret there; the app needs none.
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `develop` and `main`:
+`npm audit` (high severity), lint, type check, format check, unit tests with coverage, build,
+`check:static`, and the Playwright tests in Chrome, including a GitHub Pages sub-path build.
 
 ## Install the app
 
@@ -65,18 +103,20 @@ All data lives on the device in IndexedDB (through [Dexie](https://dexie.org)):
 
 ## Scripts
 
-| Script                              | What it does                                                                    |
-| ----------------------------------- | ------------------------------------------------------------------------------- |
-| `npm run dev`                       | Vite development server                                                         |
-| `npm run build`                     | Type-check and build the static site into `dist/`                               |
-| `npm run start` / `npm run preview` | Serve `dist/` on port 4173                                                      |
-| `npm test`                          | Unit tests (Vitest)                                                             |
-| `npm run test:coverage`             | Unit tests with a coverage report                                               |
-| `npm run test:e2e`                  | Builds, serves and runs the Playwright PWA tests in the installed Google Chrome |
-| `npm run lint`                      | ESLint                                                                          |
-| `npm run typecheck`                 | TypeScript, strict mode                                                         |
-| `npm run format` / `format:check`   | Prettier                                                                        |
-| `npm run generate-pwa-assets`       | Regenerates the app icons in `public/` from `public/icon.svg`                   |
+| Script                            | What it does                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------- |
+| `npm run dev`                     | Vite development server                                                         |
+| `npm run build`                   | Type-check and build the static site into `dist/`                               |
+| `npm run start`                   | Serve `dist/` on port 4173 with the dependency-free Node server                 |
+| `npm run preview`                 | Serve `dist/` with Vite's preview server                                        |
+| `npm run check:static`            | Check that `dist/` holds only static files and no secrets                       |
+| `npm test`                        | Unit tests (Vitest)                                                             |
+| `npm run test:coverage`           | Unit tests with a coverage report                                               |
+| `npm run test:e2e`                | Builds, serves and runs the Playwright PWA tests in the installed Google Chrome |
+| `npm run lint`                    | ESLint                                                                          |
+| `npm run typecheck`               | TypeScript, strict mode                                                         |
+| `npm run format` / `format:check` | Prettier                                                                        |
+| `npm run generate-pwa-assets`     | Regenerates the app icons in `public/` from `public/icon.svg`                   |
 
 ## Project layout
 

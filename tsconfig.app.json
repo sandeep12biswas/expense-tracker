@@ -16,7 +16,9 @@
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "allowJs": true,
+    "checkJs": false
   },
-  "include": ["src", "tests/unit"]
+  "include": ["src", "tests/unit", "scripts"]
 }

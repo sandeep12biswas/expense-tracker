@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = 4173;
+/** Serves a build made for GitHub Pages' project path, to prove sub-path hosting (US-002). */
+const pagesPort = 4174;
+export const PAGES_BASE = '/expense-tracker/';
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -14,14 +17,41 @@ export default defineConfig({
   },
   // Uses the installed Google Chrome (also preinstalled on GitHub's Ubuntu runners).
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
-    { name: 'mobile-chrome', use: { ...devices['Pixel 7'], channel: 'chrome' } },
+    {
+      name: 'chromium',
+      testIgnore: /pages\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], channel: 'chrome' },
+    },
+    {
+      name: 'mobile-chrome',
+      testIgnore: /pages\.spec\.ts/,
+      use: { ...devices['Pixel 7'], channel: 'chrome' },
+    },
+    {
+      name: 'github-pages',
+      testMatch: /pages\.spec\.ts/,
+      use: {
+        ...devices['Pixel 7'],
+        channel: 'chrome',
+        baseURL: `http://localhost:${pagesPort}`,
+      },
+    },
   ],
-  // Service workers only behave like production in a production build.
-  webServer: {
-    command: 'npm run build && npm run preview',
-    url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  // Service workers only behave like production in a production build, served by the
+  // dependency-free Node server that `npm run start` uses.
+  webServer: [
+    {
+      command: `npm run build && node scripts/serve.mjs --port ${port}`,
+      url: `http://localhost:${port}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: `npx vite build --outDir dist-pages && node scripts/serve.mjs --root dist-pages --base ${PAGES_BASE} --port ${pagesPort}`,
+      env: { BASE_PATH: PAGES_BASE },
+      url: `http://localhost:${pagesPort}${PAGES_BASE}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
 });
