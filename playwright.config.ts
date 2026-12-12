@@ -6,6 +6,7 @@ const pagesPort = 4174;
 /** Serves the performance harness (tests/perf) for the budget tests (US-005). */
 const perfPort = 4175;
 export const PAGES_BASE = '/expense-tracker/';
+export const E2E_GOOGLE_CLIENT_ID = 'e2e-test-client.apps.googleusercontent.com';
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -53,6 +54,8 @@ export default defineConfig({
   webServer: [
     {
       command: `npm run build && node scripts/serve.mjs --port ${port}`,
+      // A dummy public client ID so "Connect Google Drive" is enabled; Google is stubbed in tests.
+      env: { VITE_GOOGLE_CLIENT_ID: E2E_GOOGLE_CLIENT_ID },
       url: `http://localhost:${port}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

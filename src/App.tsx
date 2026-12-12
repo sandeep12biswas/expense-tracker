@@ -1,20 +1,29 @@
 import { DeviceStoragePanel } from './components/DeviceStoragePanel';
+import { GoogleAccountPanel } from './components/GoogleAccountPanel';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { db, type ExpenseDB } from './db/schema';
 import type { StorageStatus } from './db/storage';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { APP_NAME } from './pwa/manifest';
+import { createGoogleAuth, type GoogleAuth } from './sync/googleAuth';
 
 const NEVER: Promise<StorageStatus> = new Promise(() => {});
+
+const appGoogleAuth = createGoogleAuth({ db, clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID });
 
 export interface AppProps {
   database?: ExpenseDB;
   /** Result of the start-up persistent-storage request (see `initLocalData`). */
   storageStatus?: Promise<StorageStatus>;
+  googleAuth?: GoogleAuth;
 }
 
 /** Placeholder shell: the full responsive layout arrives with US-009. */
-export function App({ database = db, storageStatus = NEVER }: AppProps) {
+export function App({
+  database = db,
+  storageStatus = NEVER,
+  googleAuth = appGoogleAuth,
+}: AppProps) {
   const online = useOnlineStatus();
 
   return (
@@ -33,6 +42,7 @@ export function App({ database = db, storageStatus = NEVER }: AppProps) {
           {online ? 'Online' : 'Offline – everything still works'}
         </p>
         <DeviceStoragePanel database={database} storageStatus={storageStatus} />
+        <GoogleAccountPanel database={database} auth={googleAuth} />
         <p className="version">Version {__APP_VERSION__}</p>
       </main>
       <UpdatePrompt />

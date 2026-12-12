@@ -25,6 +25,49 @@ npm run start        # serves dist/ at http://localhost:4173 (Node.js only)
 
 `localhost` counts as a secure origin, so the app can be installed from there on a laptop.
 
+## Google sign-in (Google Drive sync)
+
+The app syncs through **your own Google Drive**. It signs in with Google Identity Services in the
+browser (the OAuth _token_ flow), so there is no server and no client secret. It asks only for the
+`drive.file` scope: it can see the files it creates or that you pick, nothing else in your Drive.
+
+You need a free Google Cloud project with an OAuth client ID. One person (the household owner) does
+this once:
+
+1. **Create a project.** Open <https://console.cloud.google.com/>, then project menu → **New project**
+   (for example "Family Expense Tracker") → **Create**.
+2. **Enable the Google Drive API.** **APIs & Services → Library** → search "Google Drive API" →
+   **Enable**.
+3. **Configure the consent screen.** **APIs & Services → OAuth consent screen** (also called
+   **Google Auth Platform → Branding / Audience**):
+   - User type **External**, app name "Family Expense Tracker", your email as support and developer
+     contact.
+   - **Data access / Scopes → Add or remove scopes** → add
+     `https://www.googleapis.com/auth/drive.file` (".../auth/drive.file").
+   - **Audience → Test users → Add users**: add the Google account of **every family member** who
+     will use the app. Leave the app in **Testing**; it allows up to 100 test users, which is plenty
+     for a family. Google shows an "unverified app" notice at sign-in; choose **Continue**.
+4. **Create the OAuth client ID.** **APIs & Services → Credentials → Create credentials → OAuth
+   client ID** → application type **Web application**. Under **Authorized JavaScript origins** add
+   every address you open the app from (no path, no trailing slash):
+   - `http://localhost:5173` (npm run dev) and `http://localhost:4173` (npm run start)
+   - `https://<your-github-user>.github.io` (GitHub Pages)
+
+   No redirect URIs are needed. Click **Create** and copy the **Client ID**
+   (`1234…apps.googleusercontent.com`). There is no client secret to keep: the app doesn't use one.
+
+5. **Give the client ID to the app.**
+   - Locally: copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID=<client id>`, then
+     rebuild (`npm run build`) or restart `npm run dev`.
+   - GitHub Pages: **Settings → Secrets and variables → Actions → Variables → New repository
+     variable** `VITE_GOOGLE_CLIENT_ID`. It is public by design, so a variable is right, not a secret.
+
+Then open the app and click **Connect Google Drive**. Once you have signed in, the app shows
+"Connected as <your email>". **Disconnect** forgets the account on that device and revokes access.
+
+Access tokens last about an hour and are kept only in memory and the browser tab's session
+storage, never in the database or in Drive.
+
 ## Hosting
 
 The app is **static files only**: `npm run build` writes HTML, JS, CSS, icons and a service worker to

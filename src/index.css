@@ -8,6 +8,7 @@
   --ink-2: #4b5753;
   --warning-bg: #fef3c7;
   --warning-text: #92400e;
+  --negative: #b91c1c;
   color-scheme: light dark;
   font-family:
     Inter,
@@ -29,6 +30,7 @@
     --ink-2: #a3b1ac;
     --warning-bg: #3a2c0a;
     --warning-text: #fcd34d;
+    --negative: #f87171;
   }
 }
 
@@ -157,4 +159,35 @@ h1 {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+.panel p {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.panel .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panel .row p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  color: var(--ink-2);
+}
+
+.error {
+  color: var(--negative);
+  font-weight: 600;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
