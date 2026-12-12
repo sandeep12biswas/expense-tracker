@@ -5,9 +5,19 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'dev-dist', 'coverage', 'playwright-report', 'test-results', 'docs'] },
   {
-    files: ['**/*.{ts,tsx}'],
+    ignores: [
+      'dist',
+      'dist-pages',
+      'dev-dist',
+      'coverage',
+      'playwright-report',
+      'test-results',
+      'docs',
+    ],
+  },
+  {
+    files: ['**/*.{ts,tsx,mjs}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: {
       ecmaVersion: 2022,
