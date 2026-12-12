@@ -159,6 +159,10 @@ All data lives on the device in IndexedDB (through [Dexie](https://dexie.org)):
 - **One write path.** `src/db/repo.ts` saves each change and an outbox entry in the same IndexedDB
   transaction, so every change is queued for sync and survives the app being closed. The outbox is
   cleared only after the sync upload is confirmed.
+- **Default categories.** On first launch the app creates 19 categories and the keyword rules from
+  the design (`src/db/seed.ts`). Every device creates exactly the same rows (fixed ids, the lowest
+  possible sync timestamp), so a household never ends up with two sets, and any edit or deletion
+  wins over the default on every device. A device seeds only once, so deleted defaults stay deleted.
 
 ## Performance budget
 
