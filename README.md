@@ -101,6 +101,18 @@ All data lives on the device in IndexedDB (through [Dexie](https://dexie.org)):
   transaction, so every change is queued for sync and survives the app being closed. The outbox is
   cleared only after the sync upload is confirmed.
 
+## Performance budget
+
+`npm run test:perf` runs `tests/e2e/perf.spec.ts` in Chrome with the CPU slowed 4× (Lighthouse's
+mid-range phone setting), against 20,000 generated transactions (`tests/perf/generate.ts`):
+
+| Budget (NFR-06)                                   | Enforced now                                                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Dashboard renders 20,000 transactions in < 300 ms | Data half: reading and totalling the month in < 150 ms. Rendering is added with the dashboard (US-501). |
+| 500-row statement parsed and shown in < 3 s       | Added with the statement import (US-301 / US-306).                                                      |
+
+It runs in CI as part of `npm run test:e2e`.
+
 ## Scripts
 
 | Script                            | What it does                                                                    |
@@ -113,6 +125,7 @@ All data lives on the device in IndexedDB (through [Dexie](https://dexie.org)):
 | `npm test`                        | Unit tests (Vitest)                                                             |
 | `npm run test:coverage`           | Unit tests with a coverage report                                               |
 | `npm run test:e2e`                | Builds, serves and runs the Playwright PWA tests in the installed Google Chrome |
+| `npm run test:perf`               | Performance budget tests only (Chrome, CPU slowed 4×)                           |
 | `npm run lint`                    | ESLint                                                                          |
 | `npm run typecheck`               | TypeScript, strict mode                                                         |
 | `npm run format` / `format:check` | Prettier                                                                        |
