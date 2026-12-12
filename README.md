@@ -127,6 +127,12 @@ its next edit after it, even if its own clock is wrong. Different records never 
 There is no background sync: a closed app (and iOS, which doesn't allow it) syncs the next time it is
 opened. Changes made meanwhile stay queued on the device.
 
+**Offline:** changes you make without a network are saved on the device and queued; they upload by
+themselves as soon as the network is back (no button to press). Closing the app in the middle of a
+sync is safe: a change leaves the queue only after Drive confirms it, an upload that already reached
+Drive is recognised and not repeated, and a download resumes where it stopped. With the app open in
+several tabs, only one tab syncs at a time (a Web Lock), so nothing is uploaded twice.
+
 ## Hosting
 
 The app is **static files only**: `npm run build` writes HTML, JS, CSS, icons and a service worker to
