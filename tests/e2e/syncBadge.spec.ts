@@ -32,7 +32,7 @@ test.describe('US-107: sync status indicator', () => {
 
   test('AC2: Synced, Syncing and Offline in a real browser', async ({ context, page }) => {
     await createHousehold(page);
-    await page.getByRole('button', { name: 'Sync now' }).click();
+    await page.getByRole('button', { name: 'Sync now', exact: true }).click();
     await expect(badge(page)).toHaveText(/Synced/);
 
     // A slow Drive: the badge shows Syncing until it answers.
@@ -42,7 +42,7 @@ test.describe('US-107: sync status indicator', () => {
       await slow;
       await route.fallback();
     });
-    await page.getByRole('button', { name: 'Sync now' }).click();
+    await page.getByRole('button', { name: 'Sync now', exact: true }).click();
     await expect(badge(page)).toHaveText(/Syncing/);
     release();
     await expect(badge(page)).toHaveText(/Synced/);
@@ -56,7 +56,7 @@ test.describe('US-107: sync status indicator', () => {
   test('AC2 + AC3: Error explains itself and "Try again now" recovers', async ({ page }) => {
     await createHousehold(page);
     drive.failures.push({ match: /GET .*drive\/v3\/files/, status: 500, times: 2 });
-    await page.getByRole('button', { name: 'Sync now' }).click();
+    await page.getByRole('button', { name: 'Sync now', exact: true }).click();
     await expect(badge(page)).toHaveText(/Error/);
 
     await badge(page).click();

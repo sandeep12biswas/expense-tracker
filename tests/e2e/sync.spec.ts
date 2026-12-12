@@ -66,7 +66,7 @@ test.describe('US-104: automatic sync across devices', () => {
 
   test('AC2: "Sync now" on B shows it right away', async () => {
     await aAddsExpense('from-a-2');
-    await b.getByRole('button', { name: 'Sync now' }).click();
+    await b.getByRole('button', { name: 'Sync now', exact: true }).click();
     await expect(b.getByTestId('transaction-count')).toHaveText('1');
     await expect(b.getByTestId('sync-result')).toHaveText('Up to date: 0 sent, 1 received.');
   });

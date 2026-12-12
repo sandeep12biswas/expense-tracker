@@ -43,6 +43,9 @@ export function SyncBadge({ database, engine, auth }: SyncBadgeProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const detailsId = useId();
   const explains = status.kind === 'sign-in-needed' || status.kind === 'error';
+  /** Synced and Pending: tapping the badge is "Sync now" (FR-08, UI design §SyncBadge). */
+  const syncsOnTap = status.kind === 'synced' || status.kind === 'pending';
+  const [announcement, setAnnouncement] = useState('');
 
   async function signIn() {
     setBusy(true);
@@ -58,9 +61,22 @@ export function SyncBadge({ database, engine, auth }: SyncBadgeProps) {
     }
   }
 
-  async function retry() {
+  /** "Sync now": the badge shows Syncing, then the result, which is also announced. */
+  async function syncNow() {
     setOpen(false);
-    await engine.sync('manual');
+    setAnnouncement('');
+    const outcome = await engine.sync('manual');
+    setAnnouncement(
+      outcome.kind === 'synced'
+        ? 'Sync complete.'
+        : outcome.kind === 'failed'
+          ? 'Sync failed. Tap the sync status for details.'
+          : outcome.reason === 'offline'
+            ? 'You are offline. Changes will sync when you are back online.'
+            : outcome.reason === 'sign-in-needed'
+              ? 'Sign in to Google again to sync.'
+              : '',
+    );
   }
 
   return (
@@ -69,16 +85,24 @@ export function SyncBadge({ database, engine, auth }: SyncBadgeProps) {
         type="button"
         className={`sync-badge sync-${status.kind}`}
         data-testid="sync-badge"
-        aria-label={`Sync status: ${statusLabel(status)}`}
-        aria-expanded={explains ? open && explains : undefined}
+        aria-label={`Sync status: ${statusLabel(status)}${syncsOnTap ? '. Tap to sync now' : ''}`}
+        title={syncsOnTap ? 'Sync now' : undefined}
+        aria-expanded={explains ? open : undefined}
         aria-controls={explains ? detailsId : undefined}
-        onClick={() => setOpen((value) => (explains ? !value : false))}
+        disabled={status.kind === 'syncing'}
+        onClick={() => {
+          if (syncsOnTap) void syncNow();
+          else if (explains) setOpen((value) => !value);
+        }}
       >
         <span aria-hidden="true" className={status.kind === 'syncing' ? 'spin' : undefined}>
           {ICONS[status.kind]}
         </span>{' '}
         {statusLabel(status)}
       </button>
+      <span className="visually-hidden" role="status" aria-live="polite">
+        {announcement}
+      </span>
       {explains && open && (
         <div className="sync-details" id={detailsId} role="dialog" aria-label="Sync help">
           {status.kind === 'sign-in-needed' ? (
@@ -107,7 +131,7 @@ export function SyncBadge({ database, engine, auth }: SyncBadgeProps) {
                 If it keeps failing, check your internet connection and that the household folder is
                 still shared with you in Google Drive.
               </p>
-              <button type="button" className="button" onClick={() => void retry()}>
+              <button type="button" className="button" onClick={() => void syncNow()}>
                 Try again now
               </button>
             </>

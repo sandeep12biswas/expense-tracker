@@ -76,7 +76,7 @@ test.describe('US-105: offline changes sync later', () => {
       closeNow();
       // Never answered: the page is closed first.
     });
-    await page.getByRole('button', { name: 'Sync now' }).click();
+    await page.getByRole('button', { name: 'Sync now', exact: true }).click();
     await closed;
     // Close the app: its page is unloaded with the upload still waiting for Drive's answer.
     await page.goto('about:blank');

@@ -164,11 +164,90 @@ describe('SyncBadge (US-107)', () => {
     expect(badge()).toHaveTextContent('Synced');
   });
 
-  it('other states do not open the help', async () => {
-    await inHousehold();
-    render(<SyncBadge database={db} engine={fakeEngine().engine} auth={fakeAuth()} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Sync status: Synced' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(badge()).not.toHaveAttribute('aria-expanded');
+  describe('US-108: Sync now from the header', () => {
+    it('AC1: tapping the badge when Synced starts a sync, without opening any help', async () => {
+      await inHousehold();
+      const fake = fakeEngine();
+      render(<SyncBadge database={db} engine={fake.engine} auth={fakeAuth()} />);
+      const button = await screen.findByRole('button', {
+        name: 'Sync status: Synced. Tap to sync now',
+      });
+      expect(button).toHaveAttribute('title', 'Sync now');
+      await userEvent.click(button);
+      expect(fake.sync).toHaveBeenCalledWith('manual');
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(button).not.toHaveAttribute('aria-expanded');
+    });
+
+    it('AC1: tapping Pending (n) syncs too', async () => {
+      await inHousehold();
+      await createRepo(db).put('monthlyIncome', { id: '2027-01', amountPaise: 1, notes: '' });
+      const fake = fakeEngine();
+      render(<SyncBadge database={db} engine={fake.engine} auth={fakeAuth()} />);
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Sync status: Pending (1). Tap to sync now' }),
+      );
+      expect(fake.sync).toHaveBeenCalledTimes(1);
+    });
+
+    it('AC2: shows Syncing (and is disabled) while it runs, then the result, which is announced', async () => {
+      await inHousehold();
+      let finish: (o: SyncOutcome) => void = () => {};
+      const fake = fakeEngine();
+      fake.sync.mockImplementation(
+        () =>
+          new Promise<SyncOutcome>((resolve) => {
+            void fake.set({ running: true });
+            finish = (o) => {
+              void fake.set({ running: false, last: o });
+              resolve(o);
+            };
+          }),
+      );
+      render(<SyncBadge database={db} engine={fake.engine} auth={fakeAuth()} />);
+      await userEvent.click(await screen.findByRole('button', { name: /Synced/ }));
+      expect(badge()).toHaveTextContent('Syncing');
+      expect(badge()).toBeDisabled();
+
+      await act(async () =>
+        finish({ kind: 'failed', error: new Error('Google Drive request failed (500).') }),
+      );
+      expect(badge()).toHaveTextContent('Error');
+      expect(badge()).toBeEnabled();
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Sync failed. Tap the sync status for details.',
+      );
+    });
+
+    it.each<[SyncOutcome, string]>([
+      [{ kind: 'synced', uploaded: 1, downloaded: 2 }, 'Sync complete.'],
+      [
+        { kind: 'skipped', reason: 'offline' },
+        'You are offline. Changes will sync when you are back online.',
+      ],
+      [{ kind: 'skipped', reason: 'sign-in-needed' }, 'Sign in to Google again to sync.'],
+      [{ kind: 'skipped', reason: 'no-household' }, ''],
+    ])('announces the result %o', async (outcome, text) => {
+      await inHousehold();
+      const fake = fakeEngine();
+      fake.sync.mockResolvedValue(outcome);
+      render(<SyncBadge database={db} engine={fake.engine} auth={fakeAuth()} />);
+      await userEvent.click(await screen.findByRole('button', { name: /Synced/ }));
+      expect(screen.getByRole('status')).toHaveTextContent(text);
+    });
+
+    it('does nothing when tapped offline or outside a household', async () => {
+      const fake = fakeEngine();
+      render(<SyncBadge database={db} engine={fake.engine} auth={fakeAuth()} />);
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Sync status: Not syncing' }),
+      );
+      await inHousehold();
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      act(() => void window.dispatchEvent(new Event('offline')));
+      await userEvent.click(await screen.findByRole('button', { name: 'Sync status: Offline' }));
+      expect(fake.sync).not.toHaveBeenCalled();
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 });
