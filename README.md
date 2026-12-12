@@ -119,6 +119,11 @@ device's changes, then downloads everyone else's; the newer edit wins, so every 
 same data. Only one sync runs at a time, and after a failure the app retries after 30 s, 1 m, 2 m, 5 m
 and then every 15 m.
 
+**When two devices change the same thing** (for example both edit one expense while offline), the
+change with the newer timestamp wins on every device, and a deletion follows the same rule. The
+timestamps are hybrid logical clocks: a device that has seen another device's change always stamps
+its next edit after it, even if its own clock is wrong. Different records never conflict.
+
 There is no background sync: a closed app (and iOS, which doesn't allow it) syncs the next time it is
 opened. Changes made meanwhile stay queued on the device.
 
