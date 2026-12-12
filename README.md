@@ -68,6 +68,22 @@ Then open the app and click **Connect Google Drive**. Once you have signed in, t
 Access tokens last about an hour and are kept only in memory and the browser tab's session
 storage, never in the database or in Drive.
 
+### Create a household
+
+After connecting, choose **Create household**. The app creates a folder in your Drive (named
+`ExpenseTracker` unless you type another name) holding:
+
+```
+ExpenseTracker/
+├─ household.json      the household manifest: name, id and devices
+└─ devices/
+   └─ <deviceId>/      this device's change files: 000001.json, 000002.json, …
+```
+
+Anything already recorded on the device is uploaded straight away, in files of up to 500 changes. A
+change leaves the device's outbox only after Drive confirms it, so a failed or interrupted upload is
+simply retried later, without duplicates.
+
 ## Hosting
 
 The app is **static files only**: `npm run build` writes HTML, JS, CSS, icons and a service worker to

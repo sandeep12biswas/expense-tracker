@@ -140,11 +140,22 @@ export interface OutboxEntry {
   hlc: string;
 }
 
+/** Where this device's household lives in the cloud (set by Create / Join household). */
+export interface HouseholdRef {
+  provider: 'gdrive';
+  householdId: string;
+  name: string;
+  /** Drive folder id of the household folder. */
+  folderId: string;
+  /** Drive folder id of `devices/<this deviceId>/`. */
+  deviceFolderId: string;
+}
+
 export interface SyncState {
   key: string;
   deviceId: string;
   deviceName: string;
-  householdRef: string | null;
+  householdRef: HouseholdRef | null;
   nextBatchSeq: number;
   /** Highest batch seq applied, per remote device. */
   cursors: Record<string, number>;

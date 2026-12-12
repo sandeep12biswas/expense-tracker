@@ -1,21 +1,28 @@
 import { DeviceStoragePanel } from './components/DeviceStoragePanel';
 import { GoogleAccountPanel } from './components/GoogleAccountPanel';
+import { HouseholdPanel } from './components/HouseholdPanel';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { db, type ExpenseDB } from './db/schema';
 import type { StorageStatus } from './db/storage';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { APP_NAME } from './pwa/manifest';
 import { createGoogleAuth, type GoogleAuth } from './sync/googleAuth';
+import { createGoogleDrive } from './sync/googleDrive';
+import type { SyncProvider } from './sync/provider';
 
 const NEVER: Promise<StorageStatus> = new Promise(() => {});
 
 const appGoogleAuth = createGoogleAuth({ db, clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID });
+const appDrive = createGoogleDrive({
+  getAccessToken: () => appGoogleAuth.getSession()?.accessToken ?? null,
+});
 
 export interface AppProps {
   database?: ExpenseDB;
   /** Result of the start-up persistent-storage request (see `initLocalData`). */
   storageStatus?: Promise<StorageStatus>;
   googleAuth?: GoogleAuth;
+  syncProvider?: SyncProvider;
 }
 
 /** Placeholder shell: the full responsive layout arrives with US-009. */
@@ -23,6 +30,7 @@ export function App({
   database = db,
   storageStatus = NEVER,
   googleAuth = appGoogleAuth,
+  syncProvider = appDrive,
 }: AppProps) {
   const online = useOnlineStatus();
 
@@ -43,6 +51,7 @@ export function App({
         </p>
         <DeviceStoragePanel database={database} storageStatus={storageStatus} />
         <GoogleAccountPanel database={database} auth={googleAuth} />
+        <HouseholdPanel database={database} provider={syncProvider} />
         <p className="version">Version {__APP_VERSION__}</p>
       </main>
       <UpdatePrompt />
