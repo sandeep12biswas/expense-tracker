@@ -110,6 +110,18 @@ and changes nothing.
 > folder in Google's picker is what grants access to it. If a member can join but sees no data,
 > tell us: it means Drive didn't extend that access to the files inside the folder.
 
+### Automatic sync
+
+Once a device is in a household, the app syncs on its own while it is open: when it starts, when
+the network comes back, 5 seconds after you change something, every 2 minutes while it's on screen,
+and when you return to it. **Sync now** (in the Sync panel) syncs immediately. Each sync uploads this
+device's changes, then downloads everyone else's; the newer edit wins, so every device ends with the
+same data. Only one sync runs at a time, and after a failure the app retries after 30 s, 1 m, 2 m, 5 m
+and then every 15 m.
+
+There is no background sync: a closed app (and iOS, which doesn't allow it) syncs the next time it is
+opened. Changes made meanwhile stay queued on the device.
+
 ## Hosting
 
 The app is **static files only**: `npm run build` writes HTML, JS, CSS, icons and a service worker to

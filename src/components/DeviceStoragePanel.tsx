@@ -16,11 +16,15 @@ export interface DeviceStoragePanelProps {
   storageStatus: Promise<StorageStatus>;
 }
 
-/** Shows what this device holds locally: storage durability, device id and unsynced changes. */
+/** Shows what this device holds locally: storage durability, device id, unsynced changes, data. */
 export function DeviceStoragePanel({ database, storageStatus }: DeviceStoragePanelProps) {
   const [status, setStatus] = useState<StorageStatus | 'checking'>('checking');
   const syncState = useLiveQuery(() => database.syncState.get(SYNC_STATE_KEY), [database]);
   const pending = useLiveQuery(() => database.outbox.count(), [database]);
+  const transactions = useLiveQuery(
+    () => database.transactions.filter((t) => !t.deleted).count(),
+    [database],
+  );
 
   useEffect(() => {
     let current = true;
@@ -47,6 +51,10 @@ export function DeviceStoragePanel({ database, storageStatus }: DeviceStoragePan
         <div>
           <dt>Pending changes</dt>
           <dd data-testid="pending-changes">{pending ?? '…'}</dd>
+        </div>
+        <div>
+          <dt>Transactions</dt>
+          <dd data-testid="transaction-count">{transactions ?? '…'}</dd>
         </div>
       </dl>
     </section>
