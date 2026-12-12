@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Expense Tracker — UI mockup</title>
+<!--
+  Static, responsive visual reference for docs/04-ui-design.md.
+  Resize the window: < 768 px = mobile shell (bottom nav + FAB), >= 1024 px = desktop shell (sidebar).
+  Screens: #dashboard #transactions #add #import #budget #settings #setup
+  Not production code: rebuild as React components (04-ui-design.md §6).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+svg.i.s{width:16px;height:16px}
+
+/* ---------- shell ---------- */
+.app{min-height:100vh;display:flex}
+.sidebar{display:none}
+.main{flex:1;min-width:0;padding-bottom:96px}
+.content{max-width:var(--content-max);margin:0 auto;padding:0 16px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 4px 12px}
+.header h1{margin:0;font:600 24px/1.2 var(--font-display);letter-spacing:-.01em}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;height:72px;background:var(--surface);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);z-index:20}
+.bottomnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:var(--ink-3);text-decoration:none}
+.bottomnav a[aria-current]{color:var(--accent);font-weight:600}
+.fab{position:fixed;right:20px;bottom:88px;width:56px;height:56px;border-radius:18px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-fab);z-index:21}
+.fab svg.i{width:24px;height:24px}
+
+@media (min-width:768px){
+  .bottomnav,.fab{display:none}
+  .main{padding-bottom:40px}
+  .sidebar{display:flex;flex-direction:column;gap:4px;width:72px;flex-shrink:0;position:sticky;top:0;height:100vh;background:var(--surface);border-right:1px solid var(--border);padding:16px 12px}
+  .sidebar .brand,.sidebar .lbl,.sidebar .syncbox span{display:none}
+  .sidebar a.nav{display:flex;align-items:center;justify-content:center;gap:10px;height:44px;border-radius:10px;color:var(--ink-2);text-decoration:none;font-size:14px;font-weight:500}
+  .sidebar a.nav[aria-current]{background:var(--accent-soft);color:var(--need-text);font-weight:600}
+  .sidebar .add{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border-radius:12px;background:var(--accent);color:var(--on-accent);text-decoration:none;font-weight:600;font-size:14px;margin-bottom:12px}
+  .sidebar .spacer{flex:1}
+  .sidebar .syncbox{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;border-radius:10px;background:var(--bg);font-size:12px;color:var(--ink-2)}
+  .content{padding:0 32px}
+  .header{padding:24px 0 16px}
+  .header h1{font-size:28px}
+}
+@media (min-width:1024px){
+  .sidebar{width:var(--sidebar-w);padding:20px 12px}
+  .sidebar .brand{display:block;font:700 17px var(--font-display);padding:4px 12px 20px}
+  .sidebar .lbl,.sidebar .syncbox span{display:inline}
+  .sidebar a.nav,.sidebar .syncbox{justify-content:flex-start;padding:0 12px}
+  .sidebar .syncbox{padding:10px 12px}
+}
+
+/* ---------- primitives ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:20px}
+.card h2{margin:0 0 14px;font-size:15px;font-weight:600}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.meta{font-size:12px;color:var(--ink-3)}
+.label{display:block;font-size:12px;font-weight:600;color:var(--ink-3);margin-bottom:6px}
+.overline{font-size:12px;font-weight:600;color:var(--ink-3);letter-spacing:.04em;text-transform:uppercase}
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;letter-spacing:.06em;padding:2px 6px;border-radius:5px;white-space:nowrap}
+.badge.need{color:var(--need-text);background:var(--need-bg)}
+.badge.want{color:var(--want-text);background:var(--want-bg)}
+.badge.new{color:var(--need-text);background:var(--need-bg)}
+.badge.dup{color:var(--ink-3);background:var(--surface-muted)}
+.badge.unc{color:var(--warning-text);background:var(--warning-bg)}
+.tile{width:38px;height:38px;border-radius:11px;background:var(--surface-muted);color:var(--ink-2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.tile.warn{background:var(--warning-bg);color:var(--warning-text)}
+.tile.in{background:var(--need-bg);color:var(--positive)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--border-strong);background:var(--surface);font-weight:600;font-size:14px;text-decoration:none;color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.text{border:0;background:transparent;color:var(--ink-2)}
+.btn.sm{height:36px;padding:0 12px;font-size:13px;font-weight:500;border-radius:8px}
+.chip{height:36px;padding:0 12px;border-radius:var(--r-chip);border:1px solid var(--border-strong);background:var(--surface);font-size:13px;font-weight:500;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.input,.select{width:100%;height:48px;border:1px solid var(--border-strong);border-radius:var(--r-field);padding:0 12px;background:var(--surface);font-size:15px;font-weight:500}
+.iconbtn{width:44px;height:44px;border:0;background:transparent;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer;text-decoration:none}
+.sync{height:36px;padding:0 12px;border:1px solid var(--border-strong);background:var(--surface);border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--positive);cursor:pointer}
+.month{display:flex;align-items:center;gap:2px}
+.month strong{font:600 20px var(--font-display);letter-spacing:-.01em;white-space:nowrap}
+.bar{height:6px;background:var(--surface-muted);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--need)}
+.bar>i.amber{background:var(--want)} .bar>i.red{background:var(--negative-bar)}
+.pct{font-size:13px;font-weight:600;color:var(--ink-2)} .pct.amber{color:var(--want-text)} .pct.red{color:var(--negative)}
+.warnlink{display:flex;align-items:center;gap:8px;padding:12px;border-radius:12px;background:var(--warning-bg);color:var(--warning-text);font-size:13px;font-weight:500;text-decoration:none}
+.banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--accent-soft);color:var(--need-text);border-radius:12px;padding:10px 14px;font-size:13px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface-muted);border-radius:12px;padding:4px}
+.seg button{height:40px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:14px;color:var(--ink-3);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-seg)}
+.nw{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.nw button{height:44px;border-radius:12px;border:1.5px solid var(--border-strong);background:var(--surface);font-weight:600;font-size:13px;color:var(--ink-2);cursor:pointer}
+.nw button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);background:var(--surface-muted);padding:10px 10px}
+td{padding:10px;border-top:1px solid var(--border);vertical-align:middle}
+.right{text-align:right}
+.tablebox{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow-x:auto}
+.cb{width:18px;height:18px;accent-color:var(--accent)}
+.only-desk{display:none} .only-mob{display:block}
+@media (min-width:1024px){.only-desk{display:block}.only-mob{display:none} .tablebox.only-desk{display:block}.btn.only-desk{display:inline-flex}}
+
+/* ---------- screens ---------- */
+.screen{display:none} .screen.on{display:block}
+
+/* dashboard */
+.hero{background:var(--hero);color:#fff;border-radius:var(--r-card);padding:20px}
+.hero .lab{font-size:13px;color:var(--hero-sub)}
+.hero .big{font:600 40px/1.1 var(--font-display);letter-spacing:-.02em;margin-top:4px}
+.hero .track{height:8px;background:var(--hero-track);border-radius:99px;margin-top:14px;overflow:hidden}
+.hero .track i{display:block;height:100%;width:51%;background:var(--hero-fill);border-radius:99px}
+.hero .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.hero .two b{display:block;font-size:18px;font-weight:600;margin-top:2px}
+.sumcards{display:none}
+.dash-grid{display:grid;gap:16px}
+.donutwrap{display:flex;align-items:center;gap:20px}
+.legend{display:flex;flex-direction:column;gap:14px;flex:1}
+.legend a{text-decoration:none;color:inherit}
+.legend b{display:block;font-size:20px;font-weight:600;margin-top:4px}
+.legend b small{font-size:13px;color:var(--ink-3);font-weight:500}
+.catrow{padding:12px 0;border-top:1px solid var(--border)}
+.catrow .bar{margin:10px 0 0 48px}
+.trend{position:relative;height:140px;display:flex;align-items:flex-end;gap:14px;border-bottom:1px solid var(--border);margin-top:16px}
+.trend .inc{position:absolute;left:0;right:0;bottom:120px;border-top:2px dashed var(--ink-3);opacity:.6}
+.trend .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.trend .w{background:var(--want);border-radius:4px 4px 0 0} .trend .n{background:var(--need)}
+.trendlbl{display:flex;gap:14px;margin-top:6px} .trendlbl span{flex:1;text-align:center;font-size:11px;color:var(--ink-3)}
+@media (min-width:1024px){
+  .hero-mob{display:none}
+  .sumcards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .sumcards .card .v{font:600 32px/1.15 var(--font-display);letter-spacing:-.02em;margin-top:6px}
+  .sumcards .hero .big{font-size:48px}
+  .dash-grid{grid-template-columns:1fr 2fr}
+  .trend{height:200px} .trend .inc{bottom:180px}
+  .donutwrap svg{width:160px;height:160px}
+}
+
+/* transactions */
+.search{display:flex;align-items:center;gap:8px;height:48px;background:var(--surface);border:1px solid var(--border-strong);border-radius:14px;padding:0 14px;color:var(--ink-3)}
+.search input{border:0;outline:0;flex:1;background:transparent;font-size:15px;color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.daygroup{margin-top:20px}
+.daygroup .overline{display:flex;justify-content:space-between;padding:0 4px 8px}
+.list{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.txn{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--border);text-decoration:none;color:inherit}
+.txn:first-child{border-top:0}
+.txn .d{flex:1;min-width:0}
+.txn .d b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txn .d span{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;color:var(--ink-3)}
+.amt{font-weight:600;white-space:nowrap} .amt.in{color:var(--positive)} .amt.ex{color:var(--ink-3)}
+.totals{position:sticky;bottom:72px;margin:16px -16px 0;background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;padding:14px 16px;font-size:13px}
+@media (min-width:768px){.totals{bottom:0;margin:16px 0 0;border-radius:12px}}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toolbar .search{flex:1 1 260px;height:40px}
+
+/* sheet / modal */
+.overlay[hidden]{display:none}
+.overlay{position:fixed;inset:0;background:var(--backdrop);display:flex;align-items:flex-end;justify-content:center;z-index:40}
+.sheet{width:100%;max-height:94vh;overflow:auto;background:var(--surface);border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:10px 20px 24px;box-shadow:var(--shadow-sheet)}
+.grab{width:40px;height:4px;background:var(--border-strong);border-radius:99px;margin:0 auto 14px}
+.amount{display:flex;align-items:baseline;gap:6px;border-bottom:2px solid var(--accent);padding:6px 0 8px}
+.amount span{font:600 32px var(--font-display);color:var(--ink-3)}
+.amount input{border:0;outline:0;font:600 36px var(--font-display);width:100%;background:transparent}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fgrid .full{grid-column:1/-1}
+@media (min-width:768px){
+  .overlay{align-items:center}
+  .sheet{width:560px;border-radius:var(--r-card);padding:24px 28px}
+  .grab{display:none}
+}
+
+/* import */
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:8px;font-size:13px;flex-wrap:wrap;align-items:center}
+.steps .done{color:var(--positive);font-weight:500;display:flex;align-items:center;gap:4px}
+.steps .cur{font-weight:700;background:var(--surface);border:1px solid var(--border-strong);padding:4px 10px;border-radius:99px}
+.drop{border:2px dashed var(--border-strong);border-radius:16px;padding:28px;text-align:center;color:var(--ink-2);background:var(--surface)}
+.impfoot{position:sticky;bottom:72px;margin:16px -16px 0;padding:12px 16px;background:var(--surface);border-top:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;font-size:14px}
+.impfoot .grow{flex:1}
+@media (min-width:768px){.impfoot{bottom:0;margin:16px 0 0;border:1px solid var(--border);border-radius:14px}}
+.revcard{padding:14px;border-top:1px solid var(--border)}
+.revcard:first-child{border-top:0}
+.revcard.dup{opacity:.7}
+.revcard .fgrid{margin-top:10px}
+.revcard select,td select{height:36px;border:1px solid var(--border-strong);border-radius:8px;padding:0 8px;font-size:13px;font-weight:500;background:var(--surface);width:100%}
+td select{width:auto;min-width:150px}
+select.warn{border-color:var(--want)}
+tr.dup td{color:var(--ink-3);background:var(--bg)}
+
+/* budget */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:15px;font-weight:600;margin-top:2px}
+.kind{display:inline-flex;background:var(--surface-muted);border-radius:8px;padding:2px}
+.kind button{height:28px;padding:0 10px;border:0;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:.06em;background:transparent;color:var(--ink-3);cursor:pointer}
+.kind button.need[aria-pressed=true]{background:var(--need);color:var(--on-accent)}
+.kind button.want[aria-pressed=true]{background:var(--want-solid);color:#fff}
+.money{display:flex;align-items:center;gap:4px;height:44px;width:112px;border:1px solid var(--border-strong);border-radius:10px;padding:0 10px;background:var(--surface)}
+.money input{border:0;outline:0;width:100%;text-align:right;font-weight:600;font-size:14px;background:transparent}
+.budget-grid{display:grid;gap:16px}
+@media (min-width:1024px){.budget-grid{grid-template-columns:360px 1fr;align-items:start}}
+
+/* settings */
+.set-sec{display:grid;gap:12px;padding:20px 0;border-top:1px solid var(--border)}
+.set-sec h2{margin:0;font-size:15px}
+.set-sec p{margin:2px 0 0}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:6px 16px;border-top:1px solid var(--border)}
+.set-row:first-child{border-top:0}
+@media (min-width:1024px){.set-sec{grid-template-columns:280px 1fr;gap:32px}}
+
+/* setup */
+.setup{max-width:480px;margin:0 auto;padding:24px 20px;min-height:100vh;display:flex;flex-direction:column}
+@media (min-width:768px){.setup{min-height:auto;margin:48px auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:32px}}
+.prog{display:flex;gap:6px}.prog i{flex:1;height:4px;border-radius:99px;background:var(--border-strong)}.prog i.on{background:var(--accent)}
+.radio{text-align:left;display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:16px;background:var(--surface);border:2px solid var(--border-strong);cursor:pointer;width:100%}
+.radio[aria-checked=true]{border-color:var(--accent)}
+.radio .dot{width:20px;height:20px;border-radius:99px;border:2px solid var(--border-strong);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.radio[aria-checked=true] .dot{border-color:var(--accent)}
+.radio[aria-checked=true] .dot::after{content:"";width:10px;height:10px;border-radius:99px;background:var(--accent)}
+
+/* admin */
+.only-mob-flex{display:inline-flex}
+@media (min-width:1024px){.only-mob-flex{display:none}}
+.navicon{position:relative;display:inline-flex}
+.count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--negative-bar);color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:1}
+.count.dot{position:absolute;top:-6px;right:-10px;border:2px solid var(--surface)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 16px;padding:0 16px 2px;scrollbar-width:none}
+.tab{flex-shrink:0;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--border-strong);background:var(--surface);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--ink);text-decoration:none;white-space:nowrap}
+.tab[aria-current]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+@media (min-width:768px){.tabs{margin:0 0 20px;padding:0}}
+@media (min-width:1024px){
+  .tabs{gap:28px;border-bottom:1px solid var(--border)}
+  .tab{height:44px;padding:0 2px;border:0;border-radius:0;background:none;border-bottom:2px solid transparent;font-size:14px}
+  .tab[aria-current]{background:none;color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+}
+.duebanner{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--warning-bg);color:var(--warning-text);font-size:13px;text-decoration:none}
+.duebanner span{flex:1}
+.hub{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (min-width:768px){.hub{grid-template-columns:repeat(4,1fr)}}
+.hubcard{display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:18px;background:var(--surface);border:1px solid var(--border);text-decoration:none;color:var(--ink);min-height:132px}
+.hubcard b{font-size:15px;margin-top:8px}
+.hubicon{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap;margin-top:3px}
+.st.paid{color:var(--positive);background:var(--need-bg)}
+.st.soon{color:var(--want-text);background:var(--want-bg)}
+.st.today{color:var(--warning-text);background:var(--warning-bg);outline:1px solid var(--want)}
+.st.over{color:#fff;background:var(--negative)}
+.st.paused,.st.up{color:var(--ink-2);background:var(--surface-muted)}
+.sumstrip{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (min-width:768px){.sumstrip{grid-template-columns:repeat(4,1fr)}}
+.split{display:flex;height:12px;border-radius:99px;overflow:hidden;gap:2px}
+.split i{display:block;height:100%}
+.loans{display:grid;gap:12px}
+@media (min-width:1024px){.loans{grid-template-columns:repeat(3,1fr)}}
+.emi-grid{display:grid;gap:16px}
+@media (min-width:1024px){.emi-grid{grid-template-columns:3fr 2fr;align-items:start}}
+.up-list{margin-top:8px}
+.up-row{display:grid;grid-template-columns:56px 1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border);font-size:14px}
+.up-row:first-child{border-top:0}
+.up-row .st{margin-top:0}
+.up-date{font-size:12px;font-weight:600;color:var(--ink-3)} .up-date.over{color:var(--negative)}
+.up-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg3{grid-template-columns:repeat(3,1fr)}
+.icons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.icons button{height:44px;border-radius:12px;border:1.5px solid var(--border-strong);background:var(--surface);font-size:20px;cursor:pointer}
+.icons button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+
+/* mockup-only screen switcher */
+.switcher{position:fixed;bottom:64px;left:12px;z-index:60;background:var(--ink);color:var(--bg);border-radius:10px;padding:4px 6px;font-size:12px;display:flex;gap:4px;align-items:center;opacity:.9}
+.switcher select{background:transparent;border:0;color:inherit;font-size:12px}
+.switcher option{color:#000}
+@media (max-width:767px){body{padding-top:30px}.switcher{top:0;bottom:auto;left:0;right:0;border-radius:0;justify-content:center;opacity:1}
+  .impfoot .btn{flex:1 1 40%}.impfoot .grow{flex-basis:100%;height:0}}
+body.raise-fab .fab{bottom:140px}
+@media (prefers-reduced-motion:no-preference){.overlay .sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 01-.6-10A6 6 0 0118 9a4.5 4.5 0 01-1 9z"/><path d="M12 16v-5M9.5 13.5L12 11l2.5 2.5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0012 3z"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4L13.4 20.6a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-6 10 6z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 003.4 0"/></symbol>
+  <symbol id="i-calplus" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v5M9.5 16.5h5"/></symbol>
+</svg>
+
+<div class="app">
+  <!-- Sidebar: md = icons only, lg = full -->
+  <nav class="sidebar" aria-label="Main">
+    <div class="brand">Family Expenses</div>
+    <a class="add" href="#add"><svg class="i s"><use href="#i-plus"/></svg><span class="lbl">Add transaction</span></a>
+    <a class="nav" data-nav="dashboard" href="#dashboard"><svg class="i"><use href="#i-dash"/></svg><span class="lbl">Dashboard</span></a>
+    <a class="nav" data-nav="transactions" href="#transactions"><svg class="i"><use href="#i-list"/></svg><span class="lbl">Transactions</span></a>
+    <a class="nav" data-nav="import" href="#import"><svg class="i"><use href="#i-upload"/></svg><span class="lbl">Import</span></a>
+    <a class="nav" data-nav="admin" href="#admin"><span class="navicon"><svg class="i"><use href="#i-wrench"/></svg><i class="count dot" aria-label="4 payments due">4</i></span><span class="lbl">Admin</span></a>
+    <a class="nav" data-nav="settings" href="#settings"><svg class="i"><use href="#i-gear"/></svg><span class="lbl">Settings</span></a>
+    <div class="spacer"></div>
+    <div class="syncbox"><svg class="i s" style="color:var(--positive)"><use href="#i-check"/></svg><span>Synced · 2 min ago</span></div>
+  </nav>
+
+  <div class="main">
+    <div class="content">
+
+<!-- ================= DASHBOARD ================= -->
+<section class="screen" id="s-dashboard" aria-labelledby="h-dash">
+  <header class="header">
+    <h1 id="h-dash" class="only-desk">Dashboard</h1>
+    <div class="month" style="margin-left:-10px">
+      <button class="iconbtn" aria-label="Previous month"><svg class="i"><use href="#i-left"/></svg></button>
+      <strong>December 2026</strong>
+      <button class="iconbtn" aria-label="Next month"><svg class="i"><use href="#i-right"/></svg></button>
+    </div>
+    <button class="sync" aria-label="Synced. Sync now"><svg class="i s"><use href="#i-check"/></svg>Synced</button>
+  </header>
+
+  <div class="stack">
+    <a class="duebanner" href="#admin-emi"><svg class="i s"><use href="#i-bell"/></svg><span><b>Society maintenance ₹3,500 is overdue</b> · House rent, maid salary and iPhone EMI due this week</span><svg class="i s"><use href="#i-right"/></svg></a>
+    <!-- mobile hero -->
+    <div class="hero hero-mob">
+      <div class="lab">Remaining this month</div>
+      <div class="big num">₹49,000</div>
+      <div class="track"><i></i></div>
+      <div class="two">
+        <div><span class="lab">Income</span><b class="num">₹1,00,000</b></div>
+        <div><span class="lab">Spent · 51%</span><b class="num">₹51,000</b></div>
+      </div>
+    </div>
+    <!-- desktop summary cards -->
+    <div class="sumcards">
+      <div class="hero"><div class="lab">Remaining this month</div><div class="big num">₹49,000</div><div class="track"><i></i></div></div>
+      <div class="card"><div class="meta">Income · manual</div><div class="v num">₹1,00,000</div><div class="meta">Set on 01 Dec</div></div>
+      <div class="card"><div class="meta">Spent</div><div class="v num">₹51,000</div><div class="meta">51% of income · ₹71,000 budgeted</div></div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card">
+        <h2>Need vs Want</h2>
+        <div class="donutwrap">
+          <svg width="120" height="120" viewBox="0 0 42 42" role="img" aria-label="Need 74.5 percent, 38,000 rupees. Want 25.5 percent, 13,000 rupees.">
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--want)" stroke-width="6"/>
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--need)" stroke-width="6" stroke-dasharray="74.5 25.5" stroke-dashoffset="25"/>
+            <text x="21" y="20.5" text-anchor="middle" font-size="5" font-weight="700" fill="var(--ink)" font-family="Space Grotesk">₹51k</text>
+            <text x="21" y="26" text-anchor="middle" font-size="3.2" fill="var(--ink-3)" font-family="Inter">spent</text>
+          </svg>
+          <div class="legend">
+            <a href="#transactions"><span class="badge need"><svg class="i s" style="width:12px;height:12px"><use href="#i-home"/></svg>NEED</span><b class="num">₹38,000 <small>74.5%</small></b></a>
+            <a href="#transactions"><span class="badge want"><svg class="i s" style="width:12px;height:12px"><use href="#i-star"/></svg>WANT</span><b class="num">₹13,000 <small>25.5%</small></b></a>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="between"><h2 style="margin:0">6-month trend</h2>
+          <div class="row meta" style="gap:10px"><span class="row" style="gap:4px"><i style="width:8px;height:8px;background:var(--need);border-radius:2px"></i>Need</span><span class="row" style="gap:4px"><i style="width:8px;height:8px;background:var(--want);border-radius:2px"></i>Want</span><span class="row" style="gap:4px"><i style="width:10px;border-top:2px dashed var(--ink-3)"></i>Income</span></div>
+        </div>
+        <div class="trend" role="img" aria-label="Spending July to December 2026, below income every month">
+          <div class="inc"></div>
+          <div class="col"><div class="w" style="height:15%"></div><div class="n" style="height:34%"></div></div>
+          <div class="col"><div class="w" style="height:18%"></div><div class="n" style="height:37%"></div></div>
+          <div class="col"><div class="w" style="height:25%"></div><div class="n" style="height:35%"></div></div>
+          <div class="col"><div class="w" style="height:17%"></div><div class="n" style="height:38%"></div></div>
+          <div class="col"><div class="w" style="height:23%"></div><div class="n" style="height:40%"></div></div>
+          <div class="col"><div class="w" style="height:13%"></div><div class="n" style="height:38%"></div></div>
+        </div>
+        <div class="trendlbl"><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span style="color:var(--ink);font-weight:700">Dec</span></div>
+      </div>
+    </div>
+
+    <!-- categories: mobile list -->
+    <div class="card only-mob">
+      <div class="between" style="margin-bottom:6px"><h2 style="margin:0">Categories</h2><span class="meta">Spent / Budget</span></div>
+      <div class="catrow"><div class="row"><span class="tile">RE</span><div style="flex:1"><div class="row" style="gap:6px"><b style="font-size:14px">Rent</b><span class="badge need">NEED</span></div><div class="meta num">₹25,000 / ₹25,000</div></div><span class="pct amber num">100%</span></div><div class="bar"><i class="amber" style="width:100%"></i></div></div>
+      <div class="catrow"><div class="row"><span class="tile">GR</span><div style="flex:1"><div class="row" style="gap:6px"><b style="font-size:14px">Groceries</b><span class="badge need">NEED</span></div><div class="meta num">₹12,000 / ₹15,000</div></div><span class="pct amber num">80%</span></div><div class="bar"><i class="amber" style="width:80%"></i></div></div>
+      <div class="catrow"><div class="row"><span class="tile">SH</span><div style="flex:1"><div class="row" style="gap:6px"><b style="font-size:14px">Shopping</b><span class="badge want">WANT</span></div><div class="meta num">₹8,000 / ₹5,000</div></div><span class="pct red num">160% over</span></div><div class="bar"><i class="red" style="width:100%"></i></div></div>
+      <div class="catrow"><div class="row"><span class="tile">DI</span><div style="flex:1"><div class="row" style="gap:6px"><b style="font-size:14px">Dining</b><span class="badge want">WANT</span></div><div class="meta num">₹6,000 / ₹6,000</div></div><span class="pct amber num">100%</span></div><div class="bar"><i class="amber" style="width:100%"></i></div></div>
+      <a class="warnlink" href="#transactions" style="margin-top:8px"><svg class="i s"><use href="#i-alert"/></svg>3 uncategorized — counted as Want. Review</a>
+    </div>
+
+    <!-- categories: desktop table -->
+    <div class="tablebox only-desk">
+      <table>
+        <thead><tr><th>Category</th><th>Kind</th><th class="right">Budget</th><th class="right">Spent</th><th class="right">Remaining</th><th style="width:28%">% used</th></tr></thead>
+        <tbody>
+          <tr><td><div class="row"><span class="tile">RE</span><b>Rent / Housing</b></div></td><td><span class="badge need">NEED</span></td><td class="right num">₹25,000</td><td class="right num">₹25,000</td><td class="right num">₹0</td><td><div class="row"><div class="bar" style="flex:1"><i class="amber" style="width:100%"></i></div><span class="pct amber num">100%</span></div></td></tr>
+          <tr><td><div class="row"><span class="tile">GR</span><b>Groceries</b></div></td><td><span class="badge need">NEED</span></td><td class="right num">₹15,000</td><td class="right num">₹12,000</td><td class="right num">₹3,000</td><td><div class="row"><div class="bar" style="flex:1"><i class="amber" style="width:80%"></i></div><span class="pct amber num">80%</span></div></td></tr>
+          <tr><td><div class="row"><span class="tile">SH</span><b>Shopping</b></div></td><td><span class="badge want">WANT</span></td><td class="right num">₹5,000</td><td class="right num">₹8,000</td><td class="right num" style="color:var(--negative)">−₹3,000</td><td><div class="row"><div class="bar" style="flex:1"><i class="red" style="width:100%"></i></div><span class="pct red num">160% over</span></div></td></tr>
+          <tr><td><div class="row"><span class="tile">DI</span><b>Dining &amp; Food delivery</b></div></td><td><span class="badge want">WANT</span></td><td class="right num">₹6,000</td><td class="right num">₹6,000</td><td class="right num">₹0</td><td><div class="row"><div class="bar" style="flex:1"><i class="amber" style="width:100%"></i></div><span class="pct amber num">100%</span></div></td></tr>
+          <tr><td colspan="6" style="padding:8px"><a class="warnlink" href="#transactions"><svg class="i s"><use href="#i-alert"/></svg>3 uncategorized transactions (₹2,000) — counted as Want. Review</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TRANSACTIONS ================= -->
+<section class="screen" id="s-transactions" aria-labelledby="h-txn">
+  <header class="header">
+    <h1 id="h-txn">Transactions</h1>
+    <div class="row"><span class="chip" style="display:inline-flex;align-items:center">Dec 2026</span><a class="btn sm only-desk" href="#">Export CSV</a></div>
+  </header>
+  <div class="toolbar">
+    <label class="search"><svg class="i"><use href="#i-search"/></svg><span class="sr">Search</span><input placeholder="Search description, notes…"></label>
+    <div class="chips">
+      <button class="chip" aria-pressed="true">All</button><button class="chip">Category ▾</button><button class="chip">Need/Want ▾</button><button class="chip">Source ▾</button><button class="chip">Account ▾</button>
+    </div>
+  </div>
+
+  <!-- mobile: grouped list -->
+  <div class="only-mob">
+    <div class="daygroup"><div class="overline"><span>Sat, 05 Dec</span><span class="num">−₹26,456</span></div>
+      <div class="list">
+        <a class="txn" href="#add"><span class="tile">DI</span><div class="d"><b>UPI-SWIGGY-BLR</b><span>Dining <i class="badge want">WANT</i> · csv</span></div><span class="amt num">−₹456</span></a>
+        <a class="txn" href="#add"><span class="tile">RE</span><div class="d"><b>RENT DEC</b><span>Rent <i class="badge need">NEED</i> · manual</span></div><span class="amt num">−₹25,000</span></a>
+        <a class="txn" href="#add"><span class="tile warn">?</span><div class="d"><b>UPI-9845XXXX12-PAYTM</b><span>Uncategorized <i class="badge want">WANT</i> · pdf</span></div><span class="amt num">−₹1,000</span></a>
+      </div>
+    </div>
+    <div class="daygroup"><div class="overline"><span>Wed, 03 Dec</span><span class="num">−₹3,240</span></div>
+      <div class="list">
+        <a class="txn" href="#add"><span class="tile">GR</span><div class="d"><b>BLINKIT ORDER 88213</b><span>Groceries <i class="badge need">NEED</i> · csv</span></div><span class="amt num">−₹2,240</span></a>
+        <a class="txn" href="#add"><span class="tile">DI</span><div class="d"><b>Team lunch (work)</b><span>Dining <i class="badge need" title="Overridden">NEED ✎</i> · manual</span></div><span class="amt num">−₹1,000</span></a>
+      </div>
+    </div>
+    <div class="daygroup"><div class="overline"><span>Tue, 01 Dec</span><span class="num">+₹1,00,000</span></div>
+      <div class="list">
+        <a class="txn" href="#add"><span class="tile in">₹</span><div class="d"><b>SALARY ACME CORP</b><span>Income · pdf</span></div><span class="amt in num">+₹1,00,000</span></a>
+        <a class="txn" href="#add"><span class="tile">TR</span><div class="d"><b>CC PAYMENT HDFC</b><span>Transfer · excluded · pdf</span></div><span class="amt ex num">₹30,000</span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- desktop: table -->
+  <div class="tablebox only-desk" style="margin-top:16px">
+    <table>
+      <thead><tr><th style="width:36px"><input type="checkbox" class="cb" aria-label="Select all"></th><th>Date</th><th>Description</th><th>Category</th><th>Kind</th><th>Account</th><th>Source</th><th class="right">Amount</th></tr></thead>
+      <tbody>
+        <tr><td><input type="checkbox" class="cb" aria-label="Select"></td><td class="num">05 Dec 2026</td><td><b>UPI-SWIGGY-BLR</b></td><td>Dining</td><td><span class="badge want">WANT</span></td><td>HDFC CC</td><td>csv</td><td class="right amt num">−₹456</td></tr>
+        <tr><td><input type="checkbox" class="cb" aria-label="Select"></td><td class="num">05 Dec 2026</td><td><b>RENT DEC</b></td><td>Rent / Housing</td><td><span class="badge need">NEED</span></td><td>HDFC Savings</td><td>manual</td><td class="right amt num">−₹25,000</td></tr>
+        <tr><td><input type="checkbox" class="cb" aria-label="Select"></td><td class="num">05 Dec 2026</td><td><b>UPI-9845XXXX12-PAYTM</b></td><td><span class="badge unc">UNCATEGORIZED</span></td><td><span class="badge want">WANT</span></td><td>HDFC Savings</td><td>pdf</td><td class="right amt num">−₹1,000</td></tr>
+        <tr><td><input type="checkbox" class="cb" aria-label="Select"></td><td class="num">03 Dec 2026</td><td><b>BLINKIT ORDER 88213</b></td><td>Groceries</td><td><span class="badge need">NEED</span></td><td>HDFC CC</td><td>csv</td><td class="right amt num">−₹2,240</td></tr>
+        <tr><td><input type="checkbox" class="cb" aria-label="Select"></td><td class="num">03 Dec 2026</td><td><b>Team lunch (work)</b><div class="meta">Client visit, reimbursable</div></td><td>Dining</td><td><span class="badge need" title="Overridden">NEED ✎</span></td><td>Cash</td><td>manual</td><td class="right amt num">−₹1,000</td></tr>
+        <tr><td><input type="checkbox" class="cb" aria-label="Select"></td><td class="num">01 Dec 2026</td><td><b>SALARY ACME CORP</b></td><td>Income</td><td><span class="meta">—</span></td><td>HDFC Savings</td><td>pdf</td><td class="right amt in num">+₹1,00,000</td></tr>
+        <tr><td><input type="checkbox" class="cb" aria-label="Select"></td><td class="num">01 Dec 2026</td><td><b>CC PAYMENT HDFC</b></td><td>Transfer · excluded</td><td><span class="meta">—</span></td><td>HDFC Savings</td><td>pdf</td><td class="right amt ex num">₹30,000</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="totals"><span>Showing 48</span><span class="num"><b>Spent ₹51,000</b> · In ₹1,00,000</span></div>
+</section>
+
+<!-- ================= IMPORT ================= -->
+<section class="screen" id="s-import" aria-labelledby="h-imp">
+  <header class="header" style="align-items:flex-end;flex-wrap:wrap">
+    <div><h1 id="h-imp">Review import</h1><div class="meta" style="font-size:14px">HDFC_Savings_Dec2026.pdf · 146 rows · 4 duplicates</div></div>
+    <ol class="steps"><li class="done"><svg class="i s"><use href="#i-check"/></svg>File</li><li class="meta">—</li><li class="done"><svg class="i s"><use href="#i-check"/></svg>Columns</li><li class="meta">—</li><li class="cur">3 Review</li></ol>
+  </header>
+
+  <details class="card" style="padding:16px">
+    <summary style="cursor:pointer;font-weight:600;font-size:14px">Step 1 reference: choose file</summary>
+    <div class="drop" style="margin-top:12px"><svg class="i" style="width:28px;height:28px;color:var(--accent)"><use href="#i-file"/></svg><div style="font-weight:600;margin-top:6px">Drop a CSV or PDF statement</div><div class="meta">or <a href="#">browse files</a> · parsed on this device, works offline</div></div>
+    <div class="fgrid" style="margin-top:12px">
+      <div><label class="label" for="i-acct1">Account label</label><input id="i-acct1" class="input" value="HDFC Savings"></div>
+      <div><label class="label" for="i-pw">PDF password</label><input id="i-pw" class="input" type="password" value="••••••" style="border-color:var(--negative)"><div style="font-size:12px;color:var(--negative);margin-top:4px">Wrong password. Try again.</div></div>
+    </div>
+  </details>
+
+  <div class="card" style="padding:10px 12px;margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+    <label class="row" style="font-size:13px;font-weight:500;min-height:36px"><input type="checkbox" class="cb" checked>Treat credits as income for Dec 2026</label>
+    <label class="row" style="font-size:13px;color:var(--ink-3)">Account <input class="input" value="HDFC Savings" style="height:36px;width:140px;font-size:13px;border-radius:8px"></label>
+    <span style="flex:1"></span>
+    <button class="btn sm">Set category for selected ▾</button>
+    <button class="btn sm">Dates are MM/DD</button>
+  </div>
+
+  <div class="banner" style="margin-top:12px">
+    <svg class="i s"><use href="#i-bulb"/></svg>
+    <span style="flex:1 1 240px">You changed <b>UPI-PAYTM-RAJU</b> to Household help. Always categorize “PAYTM-RAJU” as Household help?</span>
+    <button class="btn sm primary">Create rule</button><button class="btn sm text">Not now</button>
+  </div>
+
+  <!-- mobile: review cards -->
+  <div class="list only-mob" style="margin-top:12px">
+    <div class="revcard"><div class="row"><input type="checkbox" class="cb" checked aria-label="Include"><b style="flex:1;font-size:14px">SALARY ACME CORP</b><span class="amt in num">+₹1,00,000</span></div><div class="row meta" style="margin:4px 0 0 28px">01 Dec 2026 <span class="badge new">NEW</span></div><div class="fgrid"><select aria-label="Category"><option>Income</option></select><select aria-label="Need or Want"><option>—</option></select></div></div>
+    <div class="revcard"><div class="row"><input type="checkbox" class="cb" checked aria-label="Include"><b style="flex:1;font-size:14px">UPI-SWIGGY-BLR-88213</b><span class="amt num">−₹456</span></div><div class="row meta" style="margin:4px 0 0 28px">02 Dec 2026 <span class="badge new">NEW</span></div><div class="fgrid"><select aria-label="Category"><option>Dining</option></select><select aria-label="Need or Want"><option>Default (Want)</option></select></div></div>
+    <div class="revcard dup"><div class="row"><input type="checkbox" class="cb" aria-label="Include"><b style="flex:1;font-size:14px">RENT DEC NEFT</b><span class="amt num">−₹25,000</span></div><div class="row meta" style="margin:4px 0 0 28px">03 Dec 2026 <span class="badge dup">DUPLICATE</span></div><div class="fgrid"><select aria-label="Category"><option>Rent / Housing</option></select><select aria-label="Need or Want"><option>Default (Need)</option></select></div></div>
+    <div class="revcard"><div class="row"><input type="checkbox" class="cb" checked aria-label="Include"><b style="flex:1;font-size:14px">POS 4412 DECATHLON</b><span class="amt num">−₹1,899</span></div><div class="row meta" style="margin:4px 0 0 28px">05 Dec 2026 <span class="badge unc">UNCATEGORIZED</span></div><div class="fgrid"><select aria-label="Category" class="warn"><option>Uncategorized</option></select><select aria-label="Need or Want"><option>Default (Want)</option></select></div></div>
+  </div>
+
+  <!-- desktop: review table -->
+  <div class="tablebox only-desk" style="margin-top:12px">
+    <table>
+      <thead><tr><th style="width:36px"><input type="checkbox" class="cb" checked aria-label="Select all"></th><th>Date</th><th>Description</th><th class="right">Amount</th><th>Category</th><th>Need / Want</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><input type="checkbox" class="cb" checked aria-label="Include"></td><td class="num">01 Dec 2026</td><td><b>SALARY ACME CORP</b></td><td class="right amt in num">+₹1,00,000</td><td><select aria-label="Category"><option>Income</option></select></td><td><select aria-label="Need or Want"><option>—</option></select></td><td><span class="badge new">NEW</span></td></tr>
+        <tr><td><input type="checkbox" class="cb" checked aria-label="Include"></td><td class="num">02 Dec 2026</td><td><b>UPI-SWIGGY-BLR-88213</b></td><td class="right amt num">−₹456</td><td><select aria-label="Category"><option>Dining</option></select></td><td><select aria-label="Need or Want"><option>Default (Want)</option></select></td><td><span class="badge new">NEW</span></td></tr>
+        <tr><td><input type="checkbox" class="cb" checked aria-label="Include"></td><td class="num">02 Dec 2026</td><td><b>BLINKIT ORDER 77120</b></td><td class="right amt num">−₹2,240</td><td><select aria-label="Category"><option>Groceries</option></select></td><td><select aria-label="Need or Want"><option>Default (Need)</option></select></td><td><span class="badge new">NEW</span></td></tr>
+        <tr class="dup"><td><input type="checkbox" class="cb" aria-label="Include"></td><td class="num">03 Dec 2026</td><td><b>RENT DEC NEFT</b></td><td class="right amt num">−₹25,000</td><td><select aria-label="Category"><option>Rent / Housing</option></select></td><td><select aria-label="Need or Want"><option>Default (Need)</option></select></td><td><span class="badge dup">DUPLICATE</span></td></tr>
+        <tr><td><input type="checkbox" class="cb" checked aria-label="Include"></td><td class="num">03 Dec 2026</td><td><b>UPI-PAYTM-RAJU</b></td><td class="right amt num">−₹3,000</td><td><select aria-label="Category"><option>Household help</option></select></td><td><select aria-label="Need or Want"><option>Default (Need)</option></select></td><td><span class="badge new">NEW</span></td></tr>
+        <tr><td><input type="checkbox" class="cb" checked aria-label="Include"></td><td class="num">04 Dec 2026</td><td><b>NACH-HDFC LIFE PREM</b></td><td class="right amt num">−₹4,500</td><td><select aria-label="Category"><option>Insurance</option></select></td><td><select aria-label="Need or Want"><option>Default (Need)</option></select></td><td><span class="badge new">NEW</span></td></tr>
+        <tr><td><input type="checkbox" class="cb" checked aria-label="Include"></td><td class="num">05 Dec 2026</td><td><b>POS 4412 DECATHLON</b></td><td class="right amt num">−₹1,899</td><td><select aria-label="Category" class="warn"><option>Uncategorized</option></select></td><td><select aria-label="Need or Want"><option>Default (Want)</option></select></td><td><span class="badge unc">UNCATEGORIZED</span></td></tr>
+        <tr><td><input type="checkbox" class="cb" checked aria-label="Include"></td><td class="num">05 Dec 2026</td><td><b>CC PAYMENT HDFC AUTOPAY</b></td><td class="right amt num">−₹30,000</td><td><select aria-label="Category"><option>Transfer / CC payment</option></select></td><td><select aria-label="Need or Want"><option>Excluded</option></select></td><td><span class="badge new">NEW</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="impfoot">
+    <span class="num"><b>142</b> selected</span>
+    <span class="num" style="color:var(--ink-2)">Debit <b style="color:var(--ink)">₹48,200</b></span>
+    <span class="num" style="color:var(--ink-2)">Credit <b style="color:var(--positive)">₹1,00,000</b></span>
+    <span class="grow"></span>
+    <a class="btn" href="#dashboard">Cancel</a>
+    <a class="btn primary" href="#transactions">Import 142 transactions</a>
+  </div>
+</section>
+
+<!-- ================= ADMIN (hub + 4 tabs) ================= -->
+<section class="screen" id="s-admin" aria-labelledby="h-adm">
+  <header class="header"><h1 id="h-adm">Admin</h1><button class="sync"><svg class="i s"><use href="#i-check"/></svg>Synced</button></header>
+  <a class="duebanner" href="#admin-emi"><svg class="i s"><use href="#i-bell"/></svg><span><b>Society maintenance ₹3,500 is overdue</b> (28 Dec) · 3 more due this week</span><svg class="i s"><use href="#i-right"/></svg></a>
+  <div class="hub" style="margin-top:16px">
+    <a class="hubcard" href="#admin-categories"><span class="hubicon"><svg class="i"><use href="#i-tag"/></svg></span><b>Categories</b><span class="meta">19 active · 1 archived</span></a>
+    <a class="hubcard" href="#admin-budget"><span class="hubicon"><svg class="i"><use href="#i-sliders"/></svg></span><b>Monthly budget</b><span class="meta" style="color:var(--warning-text)">Jan 2027 draft · not saved</span></a>
+    <a class="hubcard" href="#admin-fixed"><span class="hubicon"><svg class="i"><use href="#i-repeat"/></svg></span><b>Fixed expenses</b><span class="meta">7 items · <span style="color:var(--negative);font-weight:600">3 due</span></span></a>
+    <a class="hubcard" href="#admin-emi"><span class="hubicon"><svg class="i"><use href="#i-bank"/></svg></span><b>EMIs &amp; reminders</b><span class="meta">3 loans · next 02 Jan</span></a>
+  </div>
+  <div class="list" style="margin-top:16px">
+    <a class="set-row" href="#settings" style="text-decoration:none;color:inherit"><span>Settings</span><svg class="i s" style="color:var(--ink-3)"><use href="#i-right"/></svg></a>
+    <a class="set-row" href="#settings" style="text-decoration:none;color:inherit"><span>Keyword rules</span><span class="meta">42 rules</span></a>
+    <a class="set-row" href="#settings" style="text-decoration:none;color:inherit"><span>Export &amp; backup</span><svg class="i s" style="color:var(--ink-3)"><use href="#i-right"/></svg></a>
+  </div>
+</section>
+
+<!-- Admin › Categories -->
+<section class="screen" id="s-admin-categories" aria-labelledby="h-acat">
+  <header class="header"><div class="row" style="gap:2px;margin-left:-10px"><a class="iconbtn only-mob-flex" href="#admin" aria-label="Back to Admin"><svg class="i"><use href="#i-left"/></svg></a><h1 id="h-acat">Admin</h1></div><a class="btn sm primary" href="#new-category"><svg class="i s"><use href="#i-plus"/></svg>New category</a></header>
+  <nav class="tabs" aria-label="Admin sections"><a class="tab" aria-current="page" href="#admin-categories">Categories</a><a class="tab" href="#admin-budget">Monthly budget</a><a class="tab" href="#admin-fixed">Fixed expenses <i class="count">3</i></a><a class="tab" href="#admin-emi">EMIs &amp; reminders <i class="count">1</i></a></nav>
+  <label class="search" style="height:44px;margin-bottom:12px"><svg class="i"><use href="#i-search"/></svg><span class="sr">Search categories</span><input placeholder="Search categories"></label>
+
+  <div class="list only-mob">
+    <div class="set-row"><div class="row" style="min-width:0"><span class="tile">RE</span><div><b style="font-size:14px">Rent / Housing</b><div class="meta">Default ₹25,000 · 2 txns this month</div></div></div><span class="badge need">NEED</span></div>
+    <div class="set-row"><div class="row" style="min-width:0"><span class="tile">GR</span><div><b style="font-size:14px">Groceries</b><div class="meta">Default ₹15,000 · 14 txns</div></div></div><span class="badge need">NEED</span></div>
+    <div class="set-row"><div class="row" style="min-width:0"><span class="tile">EM</span><div><b style="font-size:14px">EMI / Loan</b><div class="meta">Default ₹24,500 · 3 loans</div></div></div><span class="badge need">NEED</span></div>
+    <div class="set-row"><div class="row" style="min-width:0"><span class="tile">DI</span><div><b style="font-size:14px">Dining &amp; Food delivery</b><div class="meta">Default ₹6,000 · 9 txns</div></div></div><span class="badge want">WANT</span></div>
+    <div class="set-row"><div class="row" style="min-width:0"><span class="tile">SH</span><div><b style="font-size:14px">Shopping</b><div class="meta">Default ₹5,000 · 4 txns</div></div></div><span class="badge want">WANT</span></div>
+    <div class="set-row"><div class="row" style="min-width:0"><span class="tile">TR</span><div><b style="font-size:14px">Transfer / CC payment</b><div class="meta">Not counted as spending</div></div></div><span class="badge dup">EXCLUDED</span></div>
+    <div class="set-row"><span class="meta">Archived (1)</span><svg class="i s" style="color:var(--ink-3)"><use href="#i-right"/></svg></div>
+  </div>
+
+  <div class="tablebox only-desk">
+    <table>
+      <thead><tr><th style="width:28px"></th><th>Category</th><th>Kind</th><th class="right">Default budget</th><th>Exclude from spending</th><th class="right">This month</th><th class="right">Actions</th></tr></thead>
+      <tbody>
+        <tr><td class="meta">⋮⋮</td><td><div class="row"><span class="tile">RE</span><b>Rent / Housing</b></div></td><td><div class="kind" role="group" aria-label="Kind"><button class="need" aria-pressed="true">NEED</button><button class="want" aria-pressed="false">WANT</button></div></td><td class="right num">₹25,000</td><td><input type="checkbox" class="cb" aria-label="Exclude from spending"></td><td class="right num">2 txns · ₹25,000</td><td class="right"><a href="#new-category">Edit</a> · <a href="#">Merge</a> · <a href="#">Archive</a></td></tr>
+        <tr><td class="meta">⋮⋮</td><td><div class="row"><span class="tile">GR</span><b>Groceries</b></div></td><td><div class="kind" role="group" aria-label="Kind"><button class="need" aria-pressed="true">NEED</button><button class="want" aria-pressed="false">WANT</button></div></td><td class="right num">₹15,000</td><td><input type="checkbox" class="cb" aria-label="Exclude from spending"></td><td class="right num">14 txns · ₹12,000</td><td class="right"><a href="#new-category">Edit</a> · <a href="#">Merge</a> · <a href="#">Archive</a></td></tr>
+        <tr><td class="meta">⋮⋮</td><td><div class="row"><span class="tile">EM</span><b>EMI / Loan</b></div></td><td><div class="kind" role="group" aria-label="Kind"><button class="need" aria-pressed="true">NEED</button><button class="want" aria-pressed="false">WANT</button></div></td><td class="right num">₹24,500</td><td><input type="checkbox" class="cb" aria-label="Exclude from spending"></td><td class="right num">3 txns · ₹24,500</td><td class="right"><a href="#new-category">Edit</a> · <a href="#">Merge</a> · <a href="#">Archive</a></td></tr>
+        <tr><td class="meta">⋮⋮</td><td><div class="row"><span class="tile">DI</span><b>Dining &amp; Food delivery</b></div></td><td><div class="kind" role="group" aria-label="Kind"><button class="need" aria-pressed="false">NEED</button><button class="want" aria-pressed="true">WANT</button></div></td><td class="right num">₹6,000</td><td><input type="checkbox" class="cb" aria-label="Exclude from spending"></td><td class="right num">9 txns · ₹6,000</td><td class="right"><a href="#new-category">Edit</a> · <a href="#">Merge</a> · <a href="#">Archive</a></td></tr>
+        <tr><td class="meta">⋮⋮</td><td><div class="row"><span class="tile">SH</span><b>Shopping</b></div></td><td><div class="kind" role="group" aria-label="Kind"><button class="need" aria-pressed="false">NEED</button><button class="want" aria-pressed="true">WANT</button></div></td><td class="right num">₹5,000</td><td><input type="checkbox" class="cb" aria-label="Exclude from spending"></td><td class="right num">4 txns · ₹8,000</td><td class="right"><a href="#new-category">Edit</a> · <a href="#">Merge</a> · <a href="#">Archive</a></td></tr>
+        <tr><td class="meta">⋮⋮</td><td><div class="row"><span class="tile">TR</span><b>Transfer / CC payment</b></div></td><td><span class="meta">—</span></td><td class="right num meta">—</td><td><input type="checkbox" class="cb" checked aria-label="Exclude from spending"></td><td class="right num">1 txn · ₹30,000</td><td class="right"><a href="#new-category">Edit</a> · <a href="#">Archive</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Admin › Monthly budget -->
+<section class="screen" id="s-admin-budget" aria-labelledby="h-abud">
+  <header class="header"><div class="row" style="gap:2px;margin-left:-10px"><a class="iconbtn only-mob-flex" href="#admin" aria-label="Back to Admin"><svg class="i"><use href="#i-left"/></svg></a><h1 id="h-abud">Admin</h1></div>
+    <div class="month"><button class="iconbtn" aria-label="Previous month"><svg class="i"><use href="#i-left"/></svg></button><strong style="font-size:17px">January 2027</strong><button class="iconbtn" aria-label="Next month"><svg class="i"><use href="#i-right"/></svg></button></div></header>
+  <nav class="tabs" aria-label="Admin sections"><a class="tab" href="#admin-categories">Categories</a><a class="tab" aria-current="page" href="#admin-budget">Monthly budget</a><a class="tab" href="#admin-fixed">Fixed expenses <i class="count">3</i></a><a class="tab" href="#admin-emi">EMIs &amp; reminders <i class="count">1</i></a></nav>
+
+  <div class="banner"><svg class="i s"><use href="#i-check"/></svg><span style="flex:1 1 220px">Copied from <b>December 2026</b>. Review the amounts, then save. Not saved yet.</span><button class="btn sm text">Start from defaults instead</button></div>
+
+  <div class="sumstrip" style="margin-top:12px">
+    <div class="stat"><span class="meta">Income</span><b class="num">₹1,20,000</b></div>
+    <div class="stat"><span class="meta">Budgeted</span><b class="num">₹1,07,000</b></div>
+    <div class="stat"><span class="meta">Committed</span><b class="num">₹76,000</b><span class="meta" style="font-size:11px">fixed + EMIs due</span></div>
+    <div class="stat"><span class="meta">Left to plan</span><b class="num" style="color:var(--positive)">₹13,000</b></div>
+  </div>
+  <div class="card" style="padding:14px 16px;margin-top:12px">
+    <div class="split" role="img" aria-label="Of 1,20,000 income: Need 98,000, Want 9,000, unplanned 13,000"><i style="width:81.7%;background:var(--need)"></i><i style="width:7.5%;background:var(--want)"></i><i style="width:10.8%;background:var(--surface-muted)"></i></div>
+    <div class="row meta" style="gap:14px;margin-top:8px;flex-wrap:wrap"><span><span class="badge need">NEED</span> ₹98,000 · 82%</span><span><span class="badge want">WANT</span> ₹9,000 · 7%</span><span>Unplanned ₹13,000 · 11%</span></div>
+  </div>
+
+  <div class="list only-mob" style="margin-top:12px">
+    <div class="set-row overline" style="min-height:36px;background:var(--surface-muted)">Need</div>
+    <div class="set-row"><div><b style="font-size:14px">Rent / Housing</b><div class="meta">Dec ₹28,500 · fixed ₹28,500</div></div><label class="money"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="28,500"></label></div>
+    <div class="set-row"><div><b style="font-size:14px">EMI / Loan</b><div class="meta">Dec ₹24,500 · 3 EMIs</div></div><label class="money"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="24,500"></label></div>
+    <div class="set-row"><div><b style="font-size:14px">Education / School fees</b><div class="meta">Dec ₹0 · quarterly fee due</div></div><label class="money"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="15,000"></label></div>
+    <div class="set-row"><div><b style="font-size:14px">Groceries</b><div class="meta">Dec ₹12,000</div></div><label class="money"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="12,000"></label></div>
+    <div class="set-row"><div><b style="font-size:14px">Household help</b><div class="meta">Dec ₹6,000</div></div><label class="money"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="6,000"></label></div>
+    <div class="set-row overline" style="min-height:36px;background:var(--surface-muted)">Want</div>
+    <div class="set-row"><div><b style="font-size:14px">Dining &amp; Food delivery</b><div class="meta">Dec ₹6,000</div></div><label class="money"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="4,000"></label></div>
+    <div class="set-row"><div><b style="font-size:14px">Shopping</b><div class="meta" style="color:var(--negative)">Dec ₹8,000 · over</div></div><label class="money"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="3,000"></label></div>
+    <div class="set-row"><span class="meta">+ 4 more categories</span></div>
+  </div>
+
+  <div class="tablebox only-desk" style="margin-top:12px">
+    <table>
+      <thead><tr><th>Category</th><th>Kind</th><th class="right">Default</th><th class="right">Dec 2026 spent</th><th class="right">Committed in Jan</th><th class="right" style="width:150px">Jan 2027 budget</th><th class="right">Δ vs default</th></tr></thead>
+      <tbody>
+        <tr><td><b>Rent / Housing</b></td><td><span class="badge need">NEED</span></td><td class="right num">₹25,000</td><td class="right num">₹28,500</td><td class="right num">₹28,500</td><td class="right"><label class="money" style="margin-left:auto"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="28,500"></label></td><td class="right num" style="color:var(--want-text)">+₹3,500</td></tr>
+        <tr><td><b>EMI / Loan</b></td><td><span class="badge need">NEED</span></td><td class="right num">₹24,500</td><td class="right num">₹24,500</td><td class="right num">₹24,500</td><td class="right"><label class="money" style="margin-left:auto"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="24,500"></label></td><td class="right num meta">—</td></tr>
+        <tr><td><b>Education / School fees</b></td><td><span class="badge need">NEED</span></td><td class="right num">₹0</td><td class="right num">₹0</td><td class="right num">₹15,000</td><td class="right"><label class="money" style="margin-left:auto"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="15,000"></label></td><td class="right num" style="color:var(--want-text)">+₹15,000</td></tr>
+        <tr><td><b>Groceries</b></td><td><span class="badge need">NEED</span></td><td class="right num">₹15,000</td><td class="right num">₹12,000</td><td class="right num meta">—</td><td class="right"><label class="money" style="margin-left:auto"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="12,000"></label></td><td class="right num">−₹3,000</td></tr>
+        <tr><td><b>Household help</b></td><td><span class="badge need">NEED</span></td><td class="right num">₹6,000</td><td class="right num">₹6,000</td><td class="right num">₹6,000</td><td class="right"><label class="money" style="margin-left:auto"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="6,000"></label></td><td class="right num meta">—</td></tr>
+        <tr><td><b>Dining &amp; Food delivery</b></td><td><span class="badge want">WANT</span></td><td class="right num">₹6,000</td><td class="right num">₹6,000</td><td class="right num meta">—</td><td class="right"><label class="money" style="margin-left:auto"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="4,000"></label></td><td class="right num">−₹2,000</td></tr>
+        <tr><td><b>Shopping</b></td><td><span class="badge want">WANT</span></td><td class="right num">₹5,000</td><td class="right num" style="color:var(--negative)">₹8,000 over</td><td class="right num meta">—</td><td class="right"><label class="money" style="margin-left:auto"><span class="sr">Budget</span><span class="meta">₹</span><input class="num" value="3,000"></label></td><td class="right num">−₹2,000</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="impfoot"><span class="num">Budgeted <b>₹1,07,000</b> of ₹1,20,000</span><span class="grow"></span><a class="btn" href="#admin">Discard</a><a class="btn primary" href="#admin">Save January budget</a></div>
+</section>
+
+<!-- Admin › Fixed expenses -->
+<section class="screen" id="s-admin-fixed" aria-labelledby="h-afix">
+  <header class="header"><div class="row" style="gap:2px;margin-left:-10px"><a class="iconbtn only-mob-flex" href="#admin" aria-label="Back to Admin"><svg class="i"><use href="#i-left"/></svg></a><h1 id="h-afix">Admin</h1></div><a class="btn sm primary" href="#new-fixed"><svg class="i s"><use href="#i-plus"/></svg>Add fixed expense</a></header>
+  <nav class="tabs" aria-label="Admin sections"><a class="tab" href="#admin-categories">Categories</a><a class="tab" href="#admin-budget">Monthly budget</a><a class="tab" aria-current="page" href="#admin-fixed">Fixed expenses <i class="count">3</i></a><a class="tab" href="#admin-emi">EMIs &amp; reminders <i class="count">1</i></a></nav>
+  <div class="between" style="margin-bottom:12px"><span style="font-size:14px"><b class="num">₹41,500</b> / month in fixed expenses</span><span class="meta">7 items · 1 paused</span></div>
+
+  <div class="only-mob">
+    <div class="overline" style="padding:0 4px 8px">Due &amp; overdue</div>
+    <div class="list">
+      <div class="txn"><span class="tile">SM</span><div class="d"><b>Society maintenance</b><span>Housing · Monthly · 28th · Confirm</span></div><div style="text-align:right"><div class="amt num">₹3,500</div><span class="st over"><svg class="i s" style="width:12px;height:12px"><use href="#i-alert"/></svg>Overdue 2 d</span></div></div>
+      <div class="txn"><span class="tile">RE</span><div class="d"><b>House rent</b><span>Rent · Monthly · 1st · Confirm</span></div><div style="text-align:right"><div class="amt num">₹25,000</div><span class="st soon">Due in 2 days</span></div></div>
+      <div class="txn"><span class="tile">HH</span><div class="d"><b>Maid salary</b><span>Household help · Monthly · 1st</span></div><div style="text-align:right"><div class="amt num">₹6,000</div><span class="st soon">Due in 2 days</span></div></div>
+    </div>
+    <div class="overline" style="padding:16px 4px 8px">Upcoming</div>
+    <div class="list">
+      <div class="txn"><span class="tile">ED</span><div class="d"><b>School fees (Q4)</b><span>Education · Quarterly · 10th</span></div><div style="text-align:right"><div class="amt num">₹15,000</div><span class="st up">10 Jan</span></div></div>
+      <div class="txn"><span class="tile">IN</span><div class="d"><b>ACT Fibernet</b><span>Mobile &amp; Internet · 15th · Auto-add</span></div><div style="text-align:right"><div class="amt num">₹1,000</div><span class="st up">15 Jan</span></div></div>
+      <div class="txn"><span class="tile">MO</span><div class="d"><b>Airtel postpaid</b><span>Mobile &amp; Internet · 20th · Auto-add</span></div><div style="text-align:right"><div class="amt num">₹1,000</div><span class="st up">20 Jan</span></div></div>
+    </div>
+    <div class="overline" style="padding:16px 4px 8px">Paused</div>
+    <div class="list"><div class="txn" style="opacity:.75"><span class="tile">GY</span><div class="d"><b>Gym membership</b><span>Personal care · Monthly · 5th</span></div><div style="text-align:right"><div class="amt num">₹2,000</div><span class="st paused">Paused</span></div></div></div>
+  </div>
+
+  <div class="tablebox only-desk">
+    <table>
+      <thead><tr><th>Name</th><th>Category</th><th class="right">Amount</th><th>Frequency</th><th>Due</th><th>Mode</th><th>Match keyword</th><th>Next due</th><th>Status</th><th class="right"></th></tr></thead>
+      <tbody>
+        <tr><td><b>Society maintenance</b></td><td>Rent / Housing</td><td class="right num">₹3,500</td><td>Monthly</td><td>28th</td><td>Confirm</td><td class="meta">MYGATE</td><td class="num">28 Dec</td><td><span class="st over"><svg class="i s" style="width:12px;height:12px"><use href="#i-alert"/></svg>Overdue 2 d</span></td><td class="right"><button class="btn sm primary">Mark paid</button></td></tr>
+        <tr><td><b>House rent</b></td><td>Rent / Housing</td><td class="right num">₹25,000</td><td>Monthly</td><td>1st</td><td>Confirm</td><td class="meta">NOBROKER</td><td class="num">01 Jan</td><td><span class="st soon">Due in 2 days</span></td><td class="right"><button class="btn sm">Mark paid</button></td></tr>
+        <tr><td><b>Maid salary</b></td><td>Household help</td><td class="right num">₹6,000</td><td>Monthly</td><td>1st</td><td>Confirm</td><td class="meta">—</td><td class="num">01 Jan</td><td><span class="st soon">Due in 2 days</span></td><td class="right"><button class="btn sm">Mark paid</button></td></tr>
+        <tr><td><b>School fees (Q4)</b></td><td>Education</td><td class="right num">₹15,000</td><td>Quarterly</td><td>10th</td><td>Confirm</td><td class="meta">DPS</td><td class="num">10 Jan</td><td><span class="st up">Upcoming</span></td><td class="right"><a href="#new-fixed">Edit</a></td></tr>
+        <tr><td><b>ACT Fibernet</b></td><td>Mobile &amp; Internet</td><td class="right num">₹1,000</td><td>Monthly</td><td>15th</td><td>Auto-add</td><td class="meta">ACT FIBERNET</td><td class="num">15 Jan</td><td><span class="st paid"><svg class="i s" style="width:12px;height:12px"><use href="#i-check"/></svg>Paid Dec</span></td><td class="right"><a href="#new-fixed">Edit</a></td></tr>
+        <tr><td><b>Airtel postpaid</b></td><td>Mobile &amp; Internet</td><td class="right num">₹1,000</td><td>Monthly</td><td>20th</td><td>Auto-add</td><td class="meta">AIRTEL</td><td class="num">20 Jan</td><td><span class="st paid"><svg class="i s" style="width:12px;height:12px"><use href="#i-check"/></svg>Paid Dec</span></td><td class="right"><a href="#new-fixed">Edit</a></td></tr>
+        <tr style="opacity:.7"><td><b>Gym membership</b></td><td>Personal care</td><td class="right num">₹2,000</td><td>Monthly</td><td>5th</td><td>Confirm</td><td class="meta">CULTFIT</td><td class="meta">—</td><td><span class="st paused">Paused</span></td><td class="right"><a href="#">Resume</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Admin › EMIs & reminders -->
+<section class="screen" id="s-admin-emi" aria-labelledby="h-aemi">
+  <header class="header"><div class="row" style="gap:2px;margin-left:-10px"><a class="iconbtn only-mob-flex" href="#admin" aria-label="Back to Admin"><svg class="i"><use href="#i-left"/></svg></a><h1 id="h-aemi">Admin</h1></div><a class="btn sm primary" href="#new-loan"><svg class="i s"><use href="#i-plus"/></svg>Add loan</a></header>
+  <nav class="tabs" aria-label="Admin sections"><a class="tab" href="#admin-categories">Categories</a><a class="tab" href="#admin-budget">Monthly budget</a><a class="tab" href="#admin-fixed">Fixed expenses <i class="count">3</i></a><a class="tab" aria-current="page" href="#admin-emi">EMIs &amp; reminders <i class="count">1</i></a></nav>
+  <div class="between" style="margin-bottom:12px"><span style="font-size:14px"><b>3 loans</b> · <b class="num">₹24,500</b> / month in EMIs</span><span class="meta">Today: 30 Dec 2026</span></div>
+
+  <div class="loans">
+    <article class="card loan">
+      <div class="between"><div><div class="meta">HDFC Bank credit card</div><b style="font-size:15px">iPhone 15 no-cost EMI</b></div><span class="st today"><svg class="i s" style="width:12px;height:12px"><use href="#i-bell"/></svg>Due in 3 days</span></div>
+      <div class="num" style="font:600 24px var(--font-display);margin-top:10px">₹4,800 <span class="meta" style="font:500 13px var(--font-sans)">/ month · 2nd</span></div>
+      <div class="between meta" style="margin-top:10px"><span>5 of 6 paid</span><span>Last EMI · ends Jan 2027</span></div>
+      <div class="bar" style="margin-top:6px"><i style="width:83%"></i></div>
+      <div class="row" style="margin-top:14px;gap:8px"><button class="btn sm primary">Mark paid</button><a class="btn sm" href="#new-loan">Edit</a></div>
+    </article>
+    <article class="card loan">
+      <div class="between"><div><div class="meta">SBI</div><b style="font-size:15px">Personal loan</b></div><span class="st up">Next 05 Jan</span></div>
+      <div class="num" style="font:600 24px var(--font-display);margin-top:10px">₹7,300 <span class="meta" style="font:500 13px var(--font-sans)">/ month · 5th</span></div>
+      <div class="between meta" style="margin-top:10px"><span>14 of 36 paid</span><span>₹1,48,600 left · Oct 2028</span></div>
+      <div class="bar" style="margin-top:6px"><i style="width:39%"></i></div>
+      <div class="row" style="margin-top:14px;gap:8px"><button class="btn sm">Schedule</button><a class="btn sm" href="#new-loan">Edit</a></div>
+    </article>
+    <article class="card loan">
+      <div class="between"><div><div class="meta">Bajaj Finance</div><b style="font-size:15px">Car loan</b></div><span class="st up">Next 10 Jan</span></div>
+      <div class="num" style="font:600 24px var(--font-display);margin-top:10px">₹12,400 <span class="meta" style="font:500 13px var(--font-sans)">/ month · 10th</span></div>
+      <div class="between meta" style="margin-top:10px"><span>22 of 60 paid</span><span>₹4,51,000 left · Feb 2030</span></div>
+      <div class="bar" style="margin-top:6px"><i style="width:37%"></i></div>
+      <div class="row" style="margin-top:14px;gap:8px"><button class="btn sm">Schedule</button><a class="btn sm" href="#new-loan">Edit</a></div>
+    </article>
+  </div>
+
+  <div class="emi-grid" style="margin-top:16px">
+    <div class="card">
+      <div class="between"><h2 style="margin:0">Upcoming payments · next 30 days</h2><span class="meta">EMIs + fixed</span></div>
+      <div class="up-list">
+        <div class="up-row"><span class="up-date over">28 Dec</span><span class="up-name">Society maintenance</span><span class="st over">Overdue</span><b class="num">₹3,500</b></div>
+        <div class="up-row"><span class="up-date">01 Jan</span><span class="up-name">House rent</span><span class="st soon">2 days</span><b class="num">₹25,000</b></div>
+        <div class="up-row"><span class="up-date">01 Jan</span><span class="up-name">Maid salary</span><span class="st soon">2 days</span><b class="num">₹6,000</b></div>
+        <div class="up-row"><span class="up-date">02 Jan</span><span class="up-name">iPhone 15 EMI <span class="badge dup">EMI</span></span><span class="st today">3 days</span><b class="num">₹4,800</b></div>
+        <div class="up-row"><span class="up-date">05 Jan</span><span class="up-name">SBI Personal loan <span class="badge dup">EMI</span></span><span class="st up">6 days</span><b class="num">₹7,300</b></div>
+        <div class="up-row"><span class="up-date">10 Jan</span><span class="up-name">Bajaj Car loan <span class="badge dup">EMI</span></span><span class="st up">11 days</span><b class="num">₹12,400</b></div>
+        <div class="up-row"><span class="up-date">10 Jan</span><span class="up-name">School fees (Q4)</span><span class="st up">11 days</span><b class="num">₹15,000</b></div>
+        <div class="up-row"><span class="up-date">15 Jan</span><span class="up-name">ACT Fibernet</span><span class="st up">Auto</span><b class="num">₹1,000</b></div>
+        <div class="up-row"><span class="up-date">20 Jan</span><span class="up-name">Airtel postpaid</span><span class="st up">Auto</span><b class="num">₹1,000</b></div>
+        <div class="up-row"><span class="up-date">28 Jan</span><span class="up-name">Society maintenance</span><span class="st up">29 days</span><b class="num">₹3,500</b></div>
+      </div>
+      <div class="between" style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px"><span class="meta">Total due</span><b class="num">₹79,500</b></div>
+    </div>
+    <div class="card">
+      <h2 style="display:flex;align-items:center;gap:8px"><svg class="i s"><use href="#i-bell"/></svg>Reminders</h2>
+      <div class="set-row" style="padding:6px 0"><div><div>In-app reminders</div><div class="meta">Banner and badge when a payment is due</div></div><input type="checkbox" class="cb" checked aria-label="In-app reminders"></div>
+      <div class="set-row" style="padding:6px 0"><div><div>Browser notifications</div><div class="meta">While the app is open or running</div></div><input type="checkbox" class="cb" aria-label="Browser notifications"></div>
+      <div class="set-row" style="padding:6px 0"><div><div>Default reminder</div><div class="meta">Each item can override this</div></div><select class="select" style="width:auto;height:40px"><option>3 days before</option><option>1 day before</option><option>7 days before</option></select></div>
+      <a class="btn" href="#" style="width:100%;margin-top:12px"><svg class="i s"><use href="#i-calplus"/></svg>Add reminders to my calendar (.ics)</a>
+      <p class="meta" style="margin:8px 0 0;line-height:1.5">Calendar reminders work even when the app is closed. Export again after adding or changing a loan.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section class="screen" id="s-settings" aria-labelledby="h-set">
+  <header class="header"><h1 id="h-set">Settings</h1><button class="sync"><svg class="i s"><use href="#i-check"/></svg>Synced</button></header>
+  <div class="set-sec" style="border-top:0"><div><h2>This device</h2><p class="meta">Shown on records you create.</p></div>
+    <div class="list"><div class="set-row"><label for="dn">Device name</label><input id="dn" class="input" value="Sandeep's Phone" style="max-width:220px;height:40px"></div><div class="set-row"><span>Appearance</span><select class="select" style="max-width:160px;height:40px"><option>System</option><option>Light</option><option>Dark</option></select></div><div class="set-row"><span>App PIN lock</span><input type="checkbox" class="cb"></div></div></div>
+  <div class="set-sec"><div><h2>Google Drive &amp; household</h2><p class="meta">Your data lives in your own Drive folder.</p></div>
+    <div class="list"><div class="set-row"><div><div>Google account</div><div class="meta">[your.account@gmail.com]</div></div><button class="btn sm">Disconnect</button></div><div class="set-row"><div><div>Household</div><div class="meta">Biswas Family · 3 devices</div></div><button class="btn sm primary">Invite by email</button></div><div class="set-row"><div><div>Members</div><div class="meta">Sandeep's Laptop · Sandeep's Phone · [Member]'s Phone</div></div></div></div></div>
+  <div class="set-sec"><div><h2>Sync</h2><p class="meta">Last synced 2 minutes ago.</p></div>
+    <div class="list"><div class="set-row"><span>Status</span><span style="color:var(--positive);font-weight:600">Synced</span></div><div class="set-row"><span>Sync now</span><button class="btn sm">Sync now</button></div><div class="set-row"><span>Sync log</span><a href="#">View</a></div><div class="set-row"><span style="color:var(--negative)">Reset this device</span><button class="btn sm">Reset…</button></div></div></div>
+  <div class="set-sec"><div><h2>Data</h2><p class="meta">Export, backup and keyword rules.</p></div>
+    <div class="list"><div class="set-row"><span>Keyword rules</span><a href="#">42 rules</a></div><div class="set-row"><span>Export CSV</span><button class="btn sm">This month</button></div><div class="set-row"><span>Backup / restore JSON</span><div class="row"><button class="btn sm">Backup</button><button class="btn sm">Restore</button></div></div><div class="set-row"><span>Version</span><span class="meta">0.1.0</span></div></div></div>
+</section>
+
+<!-- ================= SETUP ================= -->
+<section class="screen" id="s-setup">
+  <div class="setup">
+    <div class="prog" aria-label="Step 3 of 4"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+    <div class="meta" style="font-weight:600;margin-top:12px">Step 3 of 4 · Household</div>
+    <div class="tile" style="width:56px;height:56px;border-radius:16px;background:var(--accent-soft);color:var(--accent);margin-top:28px"><svg class="i" style="width:28px;height:28px"><use href="#i-home"/></svg></div>
+    <h1 style="margin:16px 0 0;font:600 28px/1.15 var(--font-display)">Share with your family</h1>
+    <p style="margin:10px 0 0;color:var(--ink-2)">Your data lives in a folder in your own Google Drive. Everyone you share it with sees the same numbers — no server, works offline.</p>
+    <div role="radiogroup" aria-label="Household" class="stack" style="gap:10px;margin-top:20px">
+      <button class="radio" role="radio" aria-checked="true"><span class="dot"></span><span><b style="display:block">Create a new household</b><span class="meta" style="font-size:13px">Makes an ExpenseTracker folder in your Drive. Invite family by email next.</span></span></button>
+      <button class="radio" role="radio" aria-checked="false"><span class="dot"></span><span><b style="display:block">Join an existing household</b><span class="meta" style="font-size:13px">Pick the folder someone shared with you. Their data downloads to this device.</span></span></button>
+    </div>
+    <label class="label" for="hn" style="margin-top:16px">Household name</label>
+    <input id="hn" class="input" value="Biswas Family">
+    <div style="flex:1;min-height:24px"></div>
+    <a class="btn primary" href="#dashboard" style="height:52px;width:100%">Continue</a>
+    <a class="btn text" href="#dashboard" style="width:100%;margin-top:6px">Use on this device only</a>
+  </div>
+</section>
+
+    </div>
+  </div>
+</div>
+
+<!-- mobile bottom nav + FAB -->
+<nav class="bottomnav" aria-label="Main">
+  <a data-nav="dashboard" href="#dashboard"><svg class="i"><use href="#i-dash"/></svg>Dashboard</a>
+  <a data-nav="transactions" href="#transactions"><svg class="i"><use href="#i-list"/></svg>Transactions</a>
+  <a data-nav="import" href="#import"><svg class="i"><use href="#i-upload"/></svg>Import</a>
+  <a data-nav="admin" href="#admin"><span class="navicon"><svg class="i"><use href="#i-wrench"/></svg><i class="count dot" aria-label="4 payments due">4</i></span>Admin</a>
+</nav>
+<a class="fab" href="#add" aria-label="Add transaction"><svg class="i"><use href="#i-plus"/></svg></a>
+
+<!-- ================= ADD / EDIT (sheet on mobile, modal on desktop) ================= -->
+<div class="overlay" id="s-add" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="h-add">
+    <div class="grab"></div>
+    <div class="between" style="align-items:center"><h2 id="h-add" style="margin:0;font:600 20px var(--font-display)">New transaction</h2><a class="iconbtn" href="#dashboard" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></a></div>
+    <div class="seg" role="group" aria-label="Type" style="margin-top:12px"><button aria-pressed="true">Expense</button><button aria-pressed="false">Income</button></div>
+    <label class="label" for="amt" style="margin-top:18px">Amount</label>
+    <div class="amount"><span>₹</span><input id="amt" class="num" value="456.00" inputmode="decimal"></div>
+    <div class="fgrid" style="margin-top:16px">
+      <div><label class="label" for="dt">Date</label><input id="dt" class="input" value="05 Dec 2026"></div>
+      <div><label class="label" for="ac">Account</label><select id="ac" class="select"><option>HDFC CC</option><option>HDFC Savings</option><option>Cash</option></select></div>
+      <div class="full"><label class="label" for="cat">Category</label><select id="cat" class="select"><option>Dining &amp; Food delivery</option><option>Groceries</option></select></div>
+      <div class="full"><div class="between"><span class="label" id="nwl">Need / Want</span><span class="meta">Category default: WANT</span></div>
+        <div class="nw" role="group" aria-labelledby="nwl"><button aria-pressed="true">Default</button><button aria-pressed="false">Need</button><button aria-pressed="false">Want</button></div></div>
+      <div class="full"><label class="label" for="ds">Description</label><input id="ds" class="input" value="Swiggy dinner"></div>
+      <div class="full"><label class="label" for="nt">Notes (optional)</label><input id="nt" class="input" placeholder="Add a note"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:20px">
+      <a class="btn" href="#dashboard" style="height:50px">Cancel</a>
+      <a class="btn primary" href="#transactions" style="height:50px">Save</a>
+    </div>
+  </div>
+</div>
+
+
+<!-- ================= ADMIN FORMS (sheet on mobile, modal on desktop) ================= -->
+<div class="overlay" id="s-new-category" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="h-ncat">
+    <div class="grab"></div>
+    <div class="between" style="align-items:center"><h2 id="h-ncat" style="margin:0;font:600 20px var(--font-display)">New category</h2><a class="iconbtn" href="#back" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></a></div>
+    <div class="fgrid" style="margin-top:16px">
+      <div class="full"><label class="label" for="nc-name">Name</label><input id="nc-name" class="input" value="Pet care"><div style="font-size:12px;color:var(--ink-3);margin-top:4px">Must be unique. "Groceries" would show: A category with this name already exists.</div></div>
+      <div class="full"><span class="label" id="nc-icon">Icon</span>
+        <div class="icons" role="group" aria-labelledby="nc-icon"><button aria-pressed="true">🐾</button><button>🏠</button><button>🛒</button><button>💡</button><button>🚗</button><button>🏥</button><button>🎓</button><button>🍽</button><button>🛍</button><button>🎬</button><button>✈️</button><button>🎁</button></div></div>
+      <div class="full"><span class="label" id="nc-kind">Kind</span><div class="seg" role="group" aria-labelledby="nc-kind"><button aria-pressed="true">Need</button><button aria-pressed="false">Want</button></div></div>
+      <div><label class="label" for="nc-bud">Default monthly budget</label><div class="money" style="width:100%;height:48px"><span class="meta">₹</span><input id="nc-bud" class="num" value="3,000"></div></div>
+      <div style="display:flex;align-items:flex-end"><label class="row" style="font-size:13px;min-height:48px"><input type="checkbox" class="cb">Exclude from spending (transfers, card bill payments)</label></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:20px"><a class="btn" href="#back" style="height:50px">Cancel</a><a class="btn primary" href="#admin-categories" style="height:50px">Create category</a></div>
+  </div>
+</div>
+
+<div class="overlay" id="s-new-fixed" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="h-nfix">
+    <div class="grab"></div>
+    <div class="between" style="align-items:center"><h2 id="h-nfix" style="margin:0;font:600 20px var(--font-display)">Add fixed expense</h2><a class="iconbtn" href="#back" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></a></div>
+    <div class="fgrid" style="margin-top:16px">
+      <div class="full"><label class="label" for="nf-name">Name</label><input id="nf-name" class="input" value="House rent"></div>
+      <div><label class="label" for="nf-amt">Amount</label><div class="money" style="width:100%;height:48px"><span class="meta">₹</span><input id="nf-amt" class="num" value="25,000"></div></div>
+      <div><label class="label" for="nf-cat">Category</label><select id="nf-cat" class="select"><option>Rent / Housing</option><option>Household help</option><option>Education</option></select></div>
+      <div class="full"><span class="label" id="nf-freq">Frequency</span><div class="seg seg3" role="group" aria-labelledby="nf-freq"><button aria-pressed="true">Monthly</button><button aria-pressed="false">Quarterly</button><button aria-pressed="false">Yearly</button></div></div>
+      <div><label class="label" for="nf-day">Due day</label><select id="nf-day" class="select"><option>1st</option><option>5th</option><option>10th</option><option>31st (last day)</option></select></div>
+      <div><label class="label" for="nf-acc">Pay from</label><select id="nf-acc" class="select"><option>HDFC Savings</option><option>HDFC CC</option><option>Cash</option></select></div>
+      <div><label class="label" for="nf-start">Starts</label><input id="nf-start" class="input" value="Jan 2027"></div>
+      <div><label class="label" for="nf-end">Ends (optional)</label><input id="nf-end" class="input" placeholder="No end date"></div>
+      <div class="full"><span class="label" id="nf-mode">When it's due</span><div class="seg" role="group" aria-labelledby="nf-mode"><button aria-pressed="true">Remind me to confirm</button><button aria-pressed="false">Add automatically</button></div>
+        <div class="meta" style="margin-top:6px">Confirm: shows as due until you mark it paid. Automatic: the expense is added on the due date.</div></div>
+      <div><label class="label" for="nf-kw">Match bank text</label><input id="nf-kw" class="input" value="NOBROKER"><div class="meta" style="margin-top:4px">Imported rows containing this mark it paid.</div></div>
+      <div><label class="label" for="nf-rem">Remind me</label><select id="nf-rem" class="select"><option>3 days before</option><option>1 day before</option><option>7 days before</option><option>Off</option></select></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:20px"><a class="btn" href="#back" style="height:50px">Cancel</a><a class="btn primary" href="#admin-fixed" style="height:50px">Save</a></div>
+  </div>
+</div>
+
+<div class="overlay" id="s-new-loan" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="h-nloan">
+    <div class="grab"></div>
+    <div class="between" style="align-items:center"><h2 id="h-nloan" style="margin:0;font:600 20px var(--font-display)">Add loan / EMI</h2><a class="iconbtn" href="#back" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></a></div>
+    <div class="fgrid" style="margin-top:16px">
+      <div><label class="label" for="nl-name">Loan name</label><input id="nl-name" class="input" value="Car loan"></div>
+      <div><label class="label" for="nl-lender">Lender</label><input id="nl-lender" class="input" value="Bajaj Finance"></div>
+      <div><label class="label" for="nl-emi">EMI amount</label><div class="money" style="width:100%;height:48px"><span class="meta">₹</span><input id="nl-emi" class="num" value="12,400"></div></div>
+      <div><label class="label" for="nl-day">Due day</label><select id="nl-day" class="select"><option>10th</option><option>1st</option><option>5th</option></select></div>
+      <div><label class="label" for="nl-first">First EMI date</label><input id="nl-first" class="input" value="10 Mar 2025"></div>
+      <div><label class="label" for="nl-ten">Tenure (months)</label><input id="nl-ten" class="input num" value="60" inputmode="numeric"></div>
+      <div><label class="label" for="nl-prin">Principal (optional)</label><div class="money" style="width:100%;height:48px"><span class="meta">₹</span><input id="nl-prin" class="num" value="6,00,000"></div></div>
+      <div><label class="label" for="nl-rate">Interest % p.a. (optional)</label><input id="nl-rate" class="input num" value="9.5" inputmode="decimal"></div>
+      <div><label class="label" for="nl-acc">Pay from</label><select id="nl-acc" class="select"><option>HDFC Savings</option></select></div>
+      <div><label class="label" for="nl-kw">Match bank text</label><input id="nl-kw" class="input" value="BAJAJ FIN"></div>
+      <div class="full"><label class="label" for="nl-rem">Remind me</label><select id="nl-rem" class="select"><option>3 days before</option><option>1 day before</option><option>7 days before</option></select></div>
+      <div class="full banner" style="background:var(--surface-muted);color:var(--ink-2)">22 of 60 EMIs already paid (since Mar 2025) · ends Feb 2030 · ₹4,51,000 principal left</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:20px"><a class="btn" href="#back" style="height:50px">Cancel</a><a class="btn primary" href="#admin-emi" style="height:50px">Save loan</a></div>
+  </div>
+</div>
+
+<!-- mockup-only screen switcher -->
+<div class="switcher"><label for="sw">Screen</label>
+  <select id="sw"><option value="dashboard">Dashboard</option><option value="transactions">Transactions</option><option value="add">Add / Edit</option><option value="import">Import</option><option value="admin">Admin hub</option><option value="admin-categories">Admin · Categories</option><option value="new-category">Admin · New category</option><option value="admin-budget">Admin · Monthly budget</option><option value="admin-fixed">Admin · Fixed expenses</option><option value="new-fixed">Admin · Add fixed expense</option><option value="admin-emi">Admin · EMIs &amp; reminders</option><option value="new-loan">Admin · Add loan</option><option value="settings">Settings</option><option value="setup">Setup (first run)</option></select>
+</div>
+
+<script>
+// Mockup navigation only: shows the screen named in location.hash.
+(function () {
+  var screens = ['dashboard', 'transactions', 'import', 'admin', 'admin-categories', 'admin-budget', 'admin-fixed', 'admin-emi', 'settings', 'setup'];
+  var overlays = ['add', 'new-category', 'new-fixed', 'new-loan'];
+  var sw = document.getElementById('sw');
+  function show() {
+    var h = (location.hash || '#dashboard').slice(1);
+    if (h === 'back') { location.replace('#' + (sessionStorage.getItem('base') || 'dashboard')); return; }
+    // Desktop has no Admin hub: it opens the first tab.
+    if (h === 'admin' && window.innerWidth >= 1024) h = 'admin-categories';
+    var ov = overlays.indexOf(h) >= 0 ? h : null;
+    var add = !!ov;
+    var base = add ? (sessionStorage.getItem('base') || 'dashboard') : (screens.indexOf(h) >= 0 ? h : 'dashboard');
+    if (!add) sessionStorage.setItem('base', base);
+    screens.forEach(function (s) { document.getElementById('s-' + s).classList.toggle('on', s === base); });
+    overlays.forEach(function (o) { document.getElementById('s-' + o).hidden = o !== ov; });
+    var navKey = base.indexOf('admin') === 0 ? 'admin' : base;
+    document.querySelectorAll('[data-nav]').forEach(function (a) {
+      if (a.dataset.nav === navKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    var setup = base === 'setup';
+    document.querySelector('.sidebar').style.visibility = setup ? 'hidden' : '';
+    document.querySelector('.bottomnav').style.display = setup ? 'none' : '';
+    document.querySelector('.fab').style.display = setup || add || base === 'import' || base.indexOf('admin') === 0 ? 'none' : '';
+    document.body.classList.toggle('raise-fab', base === 'transactions');
+    sw.value = ov || base;
+    if (ov === 'add') document.getElementById('amt').focus();
+    if (!add) {
+      window.scrollTo(0, 0);
+      var t = document.querySelector('#s-' + base + ' .tab[aria-current]');
+      if (t) t.parentElement.scrollLeft = t.offsetLeft - t.parentElement.offsetLeft - 16;
+    }
+  }
+  sw.addEventListener('change', function () { location.hash = sw.value; });
+  // toggle demo for pressed buttons
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.seg button, .nw button, .kind button, .chips .chip, .radio, .icons button');
+    if (!b) return;
+    var group = b.parentElement;
+    var attr = b.classList.contains('radio') ? 'aria-checked' : 'aria-pressed';
+    group.querySelectorAll(':scope > button').forEach(function (x) { x.setAttribute(attr, String(x === b)); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlays.indexOf(location.hash.slice(1)) >= 0) location.hash = sessionStorage.getItem('base') || 'dashboard'; });
+  window.addEventListener('hashchange', show);
+  show();
+})();
+</script>
+</body>
+</html>
