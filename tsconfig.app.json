@@ -20,5 +20,5 @@
     "allowJs": true,
     "checkJs": false
   },
-  "include": ["src", "tests/unit", "tests/perf", "scripts"]
+  "include": ["src", "tests/unit", "tests/perf", "tests/support", "scripts"]
 }
