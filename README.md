@@ -137,7 +137,8 @@ several tabs, only one tab syncs at a time (a Web Lock), so nothing is uploaded 
 waiting to upload), **Syncing**, **Offline**, **Sign-in needed** or **Error** (**Not syncing** before
 the device is in a household). Tap **Sign-in needed** to sign in to Google again: a Google sign-in
 lasts about an hour, and changes keep queuing meanwhile. Tap **Error** to see what went wrong, when
-the app will retry, and **Try again now**.
+the app will retry, and **Try again now**. Tap **Synced** or **Pending (n)** to sync now: the badge
+shows **Syncing**, then the result (the same as **Sync now** in the Sync panel).
 
 ## Hosting
 
