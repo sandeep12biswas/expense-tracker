@@ -17,6 +17,7 @@
   },
   "include": [
     "vite.config.ts",
+    "vite.perf.config.ts",
     "playwright.config.ts",
     "pwa-assets.config.ts",
     "tests/e2e",
