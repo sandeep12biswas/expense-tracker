@@ -24,10 +24,13 @@ export async function stubDrive(context: BrowserContext, drive: FakeDrive) {
   }
 }
 
-/** Simulates expenses recorded on this device before it was connected (local-only use). */
-export async function addLocalTransaction(page: Page) {
+/**
+ * Records an expense straight into the app's IndexedDB (row + outbox entry), as the app's write
+ * path does. Stands in for the Add-expense screen (US-201) until it exists.
+ */
+export async function addLocalTransaction(page: Page, id = 'local-1', amountPaise = 45600) {
   await page.evaluate(
-    () =>
+    ([id, amountPaise]) =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open('expense-tracker');
         open.onerror = () => reject(open.error);
@@ -35,10 +38,10 @@ export async function addLocalTransaction(page: Page) {
           const db = open.result;
           const tx = db.transaction(['transactions', 'outbox'], 'readwrite');
           const row = {
-            id: 'local-1',
+            id,
             date: '2027-01-05',
             description: 'UPI-SWIGGY-BLR',
-            amountPaise: 45600,
+            amountPaise,
             direction: 'debit',
             categoryId: null,
             needWantOverride: null,
@@ -64,5 +67,6 @@ export async function addLocalTransaction(page: Page) {
           tx.onerror = () => reject(tx.error);
         };
       }),
+    [id, amountPaise] as const,
   );
 }

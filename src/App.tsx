@@ -1,11 +1,14 @@
+import { useEffect } from 'react';
 import { DeviceStoragePanel } from './components/DeviceStoragePanel';
 import { GoogleAccountPanel } from './components/GoogleAccountPanel';
 import { HouseholdPanel } from './components/HouseholdPanel';
+import { SyncPanel } from './components/SyncPanel';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { db, type ExpenseDB } from './db/schema';
 import type { StorageStatus } from './db/storage';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { APP_NAME } from './pwa/manifest';
+import { createSyncEngine, type SyncEngine } from './sync/engine';
 import { createGoogleAuth, type GoogleAuth } from './sync/googleAuth';
 import { createGoogleDrive } from './sync/googleDrive';
 import { createFolderPicker, type PickFolder } from './sync/googlePicker';
@@ -16,6 +19,11 @@ const NEVER: Promise<StorageStatus> = new Promise(() => {});
 const appGoogleAuth = createGoogleAuth({ db, clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID });
 const appAccessToken = () => appGoogleAuth.getSession()?.accessToken ?? null;
 const appDrive = createGoogleDrive({ getAccessToken: appAccessToken });
+const appSyncEngine = createSyncEngine({
+  db,
+  provider: appDrive,
+  hasSession: () => appAccessToken() !== null,
+});
 const appPickFolder = createFolderPicker({
   getAccessToken: appAccessToken,
   clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID,
@@ -29,6 +37,7 @@ export interface AppProps {
   googleAuth?: GoogleAuth;
   syncProvider?: SyncProvider;
   pickFolder?: PickFolder;
+  syncEngine?: SyncEngine;
 }
 
 /** Placeholder shell: the full responsive layout arrives with US-009. */
@@ -38,8 +47,10 @@ export function App({
   googleAuth = appGoogleAuth,
   syncProvider = appDrive,
   pickFolder = appPickFolder,
+  syncEngine = appSyncEngine,
 }: AppProps) {
   const online = useOnlineStatus();
+  useEffect(() => syncEngine.start(), [syncEngine]);
 
   return (
     <>
@@ -59,6 +70,7 @@ export function App({
         <DeviceStoragePanel database={database} storageStatus={storageStatus} />
         <GoogleAccountPanel database={database} auth={googleAuth} />
         <HouseholdPanel database={database} provider={syncProvider} pickFolder={pickFolder} />
+        <SyncPanel database={database} engine={syncEngine} />
         <p className="version">Version {__APP_VERSION__}</p>
       </main>
       <UpdatePrompt />
