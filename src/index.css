@@ -240,3 +240,92 @@ h1 {
   align-items: center;
   min-height: 32px;
 }
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(8px, env(safe-area-inset-top)) 16px 8px;
+  background: var(--bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink-2) 20%, transparent);
+}
+
+.app-header-title {
+  font-weight: 700;
+}
+
+.sync-badge-wrap {
+  position: relative;
+}
+
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--ink-2) 45%, transparent);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sync-synced {
+  color: var(--accent);
+}
+
+.sync-pending {
+  color: var(--warning-text);
+}
+
+.sync-sign-in-needed {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+}
+
+.sync-error {
+  color: var(--negative);
+}
+
+.spin {
+  display: inline-block;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+.sync-details {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(320px, calc(100vw - 32px));
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--ink-2) 30%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  text-align: left;
+  font-size: 14px;
+}
+
+.sync-details p {
+  margin: 0 0 12px;
+}

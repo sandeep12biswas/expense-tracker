@@ -11,10 +11,12 @@ import {
 export interface GoogleAccountPanelProps {
   database: ExpenseDB;
   auth: GoogleAuth;
+  /** Called after a successful sign-in, e.g. to sync straight away. */
+  onConnected?: () => void;
 }
 
 /** Connect Google Drive (FR-01). Stand-in for Setup step 2 and Settings → Google account. */
-export function GoogleAccountPanel({ database, auth }: GoogleAccountPanelProps) {
+export function GoogleAccountPanel({ database, auth, onConnected }: GoogleAccountPanelProps) {
   const account = useLiveQuery(
     async () =>
       (await database.settings.get(ACCOUNT_SETTING_KEY))?.value as GoogleAccount | undefined,
@@ -63,7 +65,12 @@ export function GoogleAccountPanel({ database, auth }: GoogleAccountPanelProps) 
             type="button"
             className="button primary"
             disabled={busy || !auth.isConfigured}
-            onClick={() => run(() => auth.connect())}
+            onClick={() =>
+              run(async () => {
+                await auth.connect();
+                onConnected?.();
+              })
+            }
           >
             {busy ? 'Connecting…' : 'Connect Google Drive'}
           </button>

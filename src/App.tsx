@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { DeviceStoragePanel } from './components/DeviceStoragePanel';
 import { GoogleAccountPanel } from './components/GoogleAccountPanel';
 import { HouseholdPanel } from './components/HouseholdPanel';
+import { SyncBadge } from './components/SyncBadge';
 import { SyncPanel } from './components/SyncPanel';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { db, type ExpenseDB } from './db/schema';
@@ -54,6 +55,10 @@ export function App({
 
   return (
     <>
+      <header className="app-header">
+        <span className="app-header-title">{APP_NAME}</span>
+        <SyncBadge database={database} engine={syncEngine} auth={googleAuth} />
+      </header>
       <main className="shell">
         <img
           className="logo"
@@ -68,7 +73,11 @@ export function App({
           {online ? 'Online' : 'Offline – everything still works'}
         </p>
         <DeviceStoragePanel database={database} storageStatus={storageStatus} />
-        <GoogleAccountPanel database={database} auth={googleAuth} />
+        <GoogleAccountPanel
+          database={database}
+          auth={googleAuth}
+          onConnected={() => void syncEngine.sync('manual')}
+        />
         <HouseholdPanel database={database} provider={syncProvider} pickFolder={pickFolder} />
         <SyncPanel database={database} engine={syncEngine} />
         <p className="version">Version {__APP_VERSION__}</p>
