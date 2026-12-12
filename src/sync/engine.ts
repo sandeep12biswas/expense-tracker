@@ -102,7 +102,7 @@ export function createSyncEngine({
     try {
       // Push first, then pull (§4.4).
       const pushed = await pushOutbox(db, provider, () => new Date(now()));
-      const pulled = await pullAll(db, provider);
+      const pulled = await pullAll(db, provider, now);
       await db.syncState.update(SYNC_STATE_KEY, {
         lastSyncAt: new Date(now()).toISOString(),
         lastError: null,

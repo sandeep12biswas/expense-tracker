@@ -443,7 +443,9 @@ describe('pullAll (03-design §4.4)', () => {
     const future = '0009000000000000-0000-a1b2c3d4';
     put(1, batch(1, [{ table: 'transactions', row: row('x', future) }]));
     await pullAll(db, provider());
-    expect((await getSyncState(db)).hlcLast).toBe(future);
+    // Received: the local clock is now just past the remote one, with this device's id.
+    const { hlcLast, deviceId } = await getSyncState(db);
+    expect(hlcLast).toBe(`0009000000000000-0001-${deviceId}`);
 
     const edited = await createRepo(db, { now: () => T0 }).put(
       'transactions',
