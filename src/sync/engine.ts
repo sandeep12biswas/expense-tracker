@@ -48,6 +48,14 @@ interface Timers {
   clearInterval(id: unknown): void;
 }
 
+/** Web Locks name: only one sync runs per device, even with the app open in several tabs. */
+export const SYNC_LOCK = 'expense-tracker-sync';
+
+/** The part of the Web Locks API (`navigator.locks`) the engine uses. */
+export interface SyncLocks {
+  request<T>(name: string, callback: () => Promise<T>): Promise<T>;
+}
+
 export interface SyncEngineOptions {
   db: ExpenseDB;
   provider: SyncProvider;
@@ -59,6 +67,11 @@ export interface SyncEngineOptions {
   /** Where `online` and `visibilitychange` events come from. */
   win?: Pick<Window, 'addEventListener' | 'removeEventListener'>;
   doc?: Pick<Document, 'addEventListener' | 'removeEventListener' | 'visibilityState'>;
+  /**
+   * Cross-tab lock. Without it two tabs could upload the same outbox at once and create two
+   * batch files with the same name. Defaults to `navigator.locks` where the browser has it.
+   */
+  locks?: SyncLocks | null;
 }
 
 export function createSyncEngine({
@@ -75,6 +88,7 @@ export function createSyncEngine({
   },
   win = window,
   doc = document,
+  locks = (globalThis.navigator as { locks?: SyncLocks } | undefined)?.locks ?? null,
 }: SyncEngineOptions) {
   let state: SyncEngineState = {
     running: false,
@@ -94,7 +108,11 @@ export function createSyncEngine({
     for (const listener of listeners) listener();
   }
 
-  async function runOnce(): Promise<SyncOutcome> {
+  function runOnce(): Promise<SyncOutcome> {
+    return locks ? locks.request(SYNC_LOCK, runLocked) : runLocked();
+  }
+
+  async function runLocked(): Promise<SyncOutcome> {
     const { householdRef } = await getSyncState(db);
     if (!householdRef) return { kind: 'skipped', reason: 'no-household' };
     if (!isOnline()) return { kind: 'skipped', reason: 'offline' };
