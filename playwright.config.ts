@@ -6,7 +6,7 @@ const pagesPort = 4174;
 /** Serves the performance harness (tests/perf) for the budget tests (US-005). */
 const perfPort = 4175;
 export const PAGES_BASE = '/expense-tracker/';
-export const E2E_GOOGLE_CLIENT_ID = 'e2e-test-client.apps.googleusercontent.com';
+export const E2E_GOOGLE_CLIENT_ID = '000000000000-e2etest.apps.googleusercontent.com';
 
 export default defineConfig({
   testDir: 'tests/e2e',

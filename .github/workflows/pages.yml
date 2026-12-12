@@ -33,6 +33,7 @@ jobs:
           BASE_PATH: /${{ github.event.repository.name }}/
           # Public OAuth client ID (not a secret). Set it under Settings → Secrets and variables → Variables.
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          VITE_GOOGLE_API_KEY: ${{ vars.VITE_GOOGLE_API_KEY }}
       # GitHub Pages serves 404.html for unknown paths, so in-app links load the app shell.
       - run: cp dist/index.html dist/404.html
       - run: npm run check:static

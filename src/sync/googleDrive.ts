@@ -1,10 +1,14 @@
 /** Google Drive REST v3 over fetch (02-architecture §6): only the calls the app needs. */
 import type { HouseholdRef } from '../db/schema';
 import {
+  InvalidHouseholdError,
   SYNC_SCHEMA,
   batchFileName,
+  batchSeqFromName,
+  parseManifest,
   type ChangeBatch,
   type HouseholdManifest,
+  type RemoteBatch,
   type SyncProvider,
 } from './provider';
 
@@ -31,6 +35,7 @@ export class DriveError extends Error {
 interface DriveFile {
   id: string;
   name: string;
+  mimeType?: string;
 }
 
 export interface GoogleDriveOptions {
@@ -128,6 +133,38 @@ export function createGoogleDrive({
     return result.files[0] ?? null;
   }
 
+  /** Every non-trashed child of a folder, following pages. */
+  async function listChildren(parent: string): Promise<DriveFile[]> {
+    const q = `${driveQuoted(parent)} in parents and trashed = false`;
+    const files: DriveFile[] = [];
+    let pageToken: string | undefined;
+    do {
+      const page = await call<{ files: DriveFile[]; nextPageToken?: string }>(
+        `${DRIVE_API}/files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,mimeType)` +
+          `&spaces=drive&pageSize=1000${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`,
+      );
+      files.push(...page.files);
+      pageToken = page.nextPageToken;
+    } while (pageToken);
+    return files;
+  }
+
+  /** A file's content, parsed as JSON. */
+  function download(fileId: string): Promise<unknown> {
+    return call<unknown>(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media`);
+  }
+
+  function updateJsonFile(fileId: string, content: unknown) {
+    return call<DriveFile>(
+      `${DRIVE_UPLOAD_API}/files/${encodeURIComponent(fileId)}?uploadType=media&fields=id,name`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(content),
+      },
+    );
+  }
+
   const provider: SyncProvider & {
     findFile: typeof findFile;
   } = {
@@ -155,12 +192,66 @@ export function createGoogleDrive({
       };
     },
 
+    async joinHousehold({ folderId, deviceId, deviceName, joinedAt }) {
+      const manifestFile = await findFile(folderId, MANIFEST_FILE);
+      if (!manifestFile) throw new InvalidHouseholdError('there is no household.json in it');
+      let manifest: HouseholdManifest;
+      try {
+        manifest = parseManifest(await download(manifestFile.id));
+      } catch (error) {
+        if (error instanceof SyntaxError)
+          throw new InvalidHouseholdError('household.json is not valid');
+        throw error;
+      }
+      const devices = await findFile(folderId, DEVICES_FOLDER);
+      if (!devices) throw new InvalidHouseholdError('it has no devices folder');
+      const deviceFolder =
+        (await findFile(devices.id, deviceId)) ?? (await createFolder(deviceId, devices.id));
+
+      // Each device adds only its own entry; the app never relies on the list (§4.2), so a
+      // failure here (for example a lost race with another device) doesn't stop the join.
+      try {
+        await updateJsonFile(manifestFile.id, {
+          ...manifest,
+          devices: { ...manifest.devices, [deviceId]: { name: deviceName, joinedAt } },
+        });
+      } catch {
+        // ignored: see above
+      }
+      return {
+        provider: 'gdrive' as const,
+        householdId: manifest.householdId,
+        name: manifest.name,
+        folderId,
+        deviceFolderId: deviceFolder.id,
+      };
+    },
+
     /** Writes one immutable batch file. If an earlier attempt already wrote it, does nothing. */
     async writeBatch(household: HouseholdRef, batch: ChangeBatch) {
       const name = batchFileName(batch.seq);
       if (await findFile(household.deviceFolderId, name)) return;
       await createJsonFile(household.deviceFolderId, name, batch);
     },
+
+    async listDevices(household) {
+      const devices = await findFile(household.folderId, DEVICES_FOLDER);
+      if (!devices) throw new DriveError('not-found', "The household's devices folder is missing.");
+      return (await listChildren(devices.id))
+        .filter((f) => f.mimeType === FOLDER_MIME && /^[0-9a-f]{8}$/.test(f.name))
+        .map((f) => ({ deviceId: f.name, folderId: f.id }));
+    },
+
+    async listBatches(deviceFolderId) {
+      const batches: RemoteBatch[] = [];
+      for (const file of await listChildren(deviceFolderId)) {
+        const seq = batchSeqFromName(file.name);
+        if (seq !== null) batches.push({ seq, fileId: file.id });
+      }
+      return batches.sort((a, b) => a.seq - b.seq);
+    },
+
+    readBatch: download,
 
     findFile,
   };

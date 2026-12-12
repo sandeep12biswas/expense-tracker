@@ -3,6 +3,7 @@
  * no client secret, no refresh token. Access tokens live in memory and sessionStorage only.
  */
 import type { ExpenseDB } from '../db/schema';
+import type { GooglePickerApi } from './googlePicker';
 
 /** Least privilege (NFR-05): only files the app created or the user picked. */
 export const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
@@ -41,7 +42,7 @@ export interface GoogleOAuth2 {
 
 declare global {
   interface Window {
-    google?: { accounts?: { oauth2?: GoogleOAuth2 } };
+    google?: { accounts?: { oauth2?: GoogleOAuth2 }; picker?: GooglePickerApi };
   }
 }
 
