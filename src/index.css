@@ -119,3 +119,42 @@ h1 {
   background: var(--accent);
   color: var(--on-accent);
 }
+
+.panel {
+  width: min(100%, 360px);
+  margin: 8px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  text-align: left;
+}
+
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.panel dl {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.panel dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.panel dt {
+  color: var(--ink-2);
+}
+
+.panel dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

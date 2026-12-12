@@ -49,6 +49,20 @@ secure origin and a phone can't reach your laptop's `localhost`.
 After the first load the app starts with no network. When a new version is published, the app shows
 **"A new version is available"** with a **Reload** button.
 
+## Data storage
+
+All data lives on the device in IndexedDB (through [Dexie](https://dexie.org)):
+
+- **Persistent storage:** on first launch the app asks the browser not to clear its data
+  (`navigator.storage.persist()`). It asks only once; the result is shown under **This device →
+  Storage**. Chrome grants it automatically to installed apps and frequently used sites.
+- **Money is integer paise.** ₹1,234.50 is stored as `123450`. Amounts are parsed from text with
+  integer arithmetic (`src/lib/money.ts`), and the write path refuses any `…Paise` field that isn't a
+  whole number.
+- **One write path.** `src/db/repo.ts` saves each change and an outbox entry in the same IndexedDB
+  transaction, so every change is queued for sync and survives the app being closed. The outbox is
+  cleared only after the sync upload is confirmed.
+
 ## Scripts
 
 | Script                              | What it does                                                                    |
@@ -70,10 +84,13 @@ After the first load the app starts with no network. When a new version is publi
 public/            icon source (icon.svg) and generated PWA icons
 src/
   App.tsx          app shell (placeholder until the full layout lands)
+  db/              IndexedDB schema, the write path (repo), device identity, storage persistence
+  lib/             pure helpers (money in paise)
+  sync/            hybrid logical clock
   pwa/             web app manifest and service worker registration
   hooks/           React hooks (online / offline status)
-  components/      UI components (update prompt)
+  components/      UI components (update prompt, device storage panel)
 tests/
   unit/            Vitest unit tests
-  e2e/             Playwright tests: installability and offline start
+  e2e/             Playwright tests: installability, offline start, durable storage
 ```
