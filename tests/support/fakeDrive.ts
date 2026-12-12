@@ -1,6 +1,7 @@
 /**
  * An in-memory Google Drive that implements the REST v3 calls the app makes: create folder
- * (files.create), multipart upload, and files.list with a name/parent query. Shared by the unit
+ * (files.create), multipart upload, media update, download (`alt=media`) and files.list with a
+ * name/parent query. Shared by the unit
  * tests (as a fetch function) and the e2e tests (behind Playwright routes).
  */
 export interface FakeDriveFile {
@@ -22,6 +23,8 @@ export interface FakeRequest {
 export interface FakeResponse {
   status: number;
   body: unknown;
+  /** Raw response text (file downloads), sent instead of `body` as JSON. */
+  raw?: string;
 }
 
 const FOLDER = 'application/vnd.google-apps.folder';
@@ -79,6 +82,19 @@ export class FakeDrive {
       response = this.upload(request);
     } else if (request.method === 'GET' && url.pathname === '/drive/v3/files') {
       response = { status: 200, body: { files: this.list(url.searchParams.get('q') ?? '') } };
+    } else if (request.method === 'GET' && url.searchParams.get('alt') === 'media') {
+      const file = this.files.get(decodeURIComponent(url.pathname.split('/').pop() ?? ''));
+      response = file?.content
+        ? { status: 200, body: null, raw: file.content }
+        : { status: 404, body: { error: { code: 404 } } };
+    } else if (request.method === 'PATCH' && url.pathname.startsWith('/upload/drive/v3/files/')) {
+      const file = this.files.get(decodeURIComponent(url.pathname.split('/').pop() ?? ''));
+      if (file && request.body) {
+        file.content = request.body;
+        response = { status: 200, body: { id: file.id, name: file.name } };
+      } else {
+        response = { status: 404, body: { error: { code: 404 } } };
+      }
     } else {
       response = { status: 404, body: { error: { code: 404 } } };
     }
@@ -122,14 +138,27 @@ export class FakeDrive {
     };
   }
 
-  private list(q: string): { id: string; name: string }[] {
+  /** Adds a file directly, as another person's app (or Drive itself) would have. */
+  add(meta: Partial<FakeDriveFile>, content?: unknown): FakeDriveFile {
+    const { id } = this.create(
+      meta,
+      content === undefined
+        ? undefined
+        : typeof content === 'string'
+          ? content
+          : JSON.stringify(content),
+    );
+    return this.files.get(id)!;
+  }
+
+  private list(q: string): { id: string; name: string; mimeType: string }[] {
     const name = /name = '((?:\\.|[^'])*)'/.exec(q)?.[1]?.replace(/\\(.)/g, '$1');
     const parent = /'((?:\\.|[^'])*)' in parents/.exec(q)?.[1];
     return [...this.files.values()]
       .filter(
         (f) => (name === undefined || f.name === name) && (!parent || f.parents.includes(parent)),
       )
-      .map(({ id, name: fileName }) => ({ id, name: fileName }));
+      .map(({ id, name: fileName, mimeType }) => ({ id, name: fileName, mimeType }));
   }
 
   /** A `fetch` that answers from this fake (unit tests). */
@@ -138,13 +167,13 @@ export class FakeDrive {
     for (const [key, value] of Object.entries((init.headers as Record<string, string>) ?? {})) {
       headers[key.toLowerCase()] = value;
     }
-    const { status, body } = this.handle({
+    const { status, body, raw } = this.handle({
       method: init.method ?? 'GET',
       url: String(input),
       headers,
       body: typeof init.body === 'string' ? init.body : null,
     });
-    return new Response(JSON.stringify(body), {
+    return new Response(raw ?? JSON.stringify(body), {
       status,
       headers: { 'Content-Type': 'application/json' },
     });

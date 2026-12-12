@@ -8,13 +8,18 @@ import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { APP_NAME } from './pwa/manifest';
 import { createGoogleAuth, type GoogleAuth } from './sync/googleAuth';
 import { createGoogleDrive } from './sync/googleDrive';
+import { createFolderPicker, type PickFolder } from './sync/googlePicker';
 import type { SyncProvider } from './sync/provider';
 
 const NEVER: Promise<StorageStatus> = new Promise(() => {});
 
 const appGoogleAuth = createGoogleAuth({ db, clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID });
-const appDrive = createGoogleDrive({
-  getAccessToken: () => appGoogleAuth.getSession()?.accessToken ?? null,
+const appAccessToken = () => appGoogleAuth.getSession()?.accessToken ?? null;
+const appDrive = createGoogleDrive({ getAccessToken: appAccessToken });
+const appPickFolder = createFolderPicker({
+  getAccessToken: appAccessToken,
+  clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+  apiKey: import.meta.env.VITE_GOOGLE_API_KEY,
 });
 
 export interface AppProps {
@@ -23,6 +28,7 @@ export interface AppProps {
   storageStatus?: Promise<StorageStatus>;
   googleAuth?: GoogleAuth;
   syncProvider?: SyncProvider;
+  pickFolder?: PickFolder;
 }
 
 /** Placeholder shell: the full responsive layout arrives with US-009. */
@@ -31,6 +37,7 @@ export function App({
   storageStatus = NEVER,
   googleAuth = appGoogleAuth,
   syncProvider = appDrive,
+  pickFolder = appPickFolder,
 }: AppProps) {
   const online = useOnlineStatus();
 
@@ -51,7 +58,7 @@ export function App({
         </p>
         <DeviceStoragePanel database={database} storageStatus={storageStatus} />
         <GoogleAccountPanel database={database} auth={googleAuth} />
-        <HouseholdPanel database={database} provider={syncProvider} />
+        <HouseholdPanel database={database} provider={syncProvider} pickFolder={pickFolder} />
         <p className="version">Version {__APP_VERSION__}</p>
       </main>
       <UpdatePrompt />

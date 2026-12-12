@@ -212,3 +212,31 @@ h1 {
   color: var(--ink);
   font: inherit;
 }
+
+.panel .join {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--ink-2) 25%, transparent);
+}
+
+.choice {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+
+.choice legend {
+  margin-bottom: 4px;
+  color: var(--ink-2);
+}
+
+.choice label {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}

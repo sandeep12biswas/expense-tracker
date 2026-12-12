@@ -1,12 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HouseholdPanel } from '../../src/components/HouseholdPanel';
 import { createRepo } from '../../src/db/repo';
 import type { ExpenseDB } from '../../src/db/schema';
 import { ACCOUNT_SETTING_KEY } from '../../src/sync/googleAuth';
 import { createGoogleDrive } from '../../src/sync/googleDrive';
-import { FakeDrive } from '../support/fakeDrive';
+import { PickerError, type PickFolder } from '../../src/sync/googlePicker';
+import { createHousehold } from '../../src/sync/household';
+import { pushOutbox } from '../../src/sync/push';
+import { FOLDER_MIME_TYPE, FakeDrive } from '../support/fakeDrive';
 import { freshDbName, openDb } from './dbHelpers';
 
 describe('HouseholdPanel', () => {
@@ -23,7 +26,9 @@ describe('HouseholdPanel', () => {
 
   function renderPanel(token: string | null = 'tok') {
     const provider = createGoogleDrive({ getAccessToken: () => token, fetchFn: drive.fetch });
-    return render(<HouseholdPanel database={db} provider={provider} />);
+    return render(
+      <HouseholdPanel database={db} provider={provider} pickFolder={async () => null} />,
+    );
   }
 
   const connect = () =>
@@ -98,10 +103,137 @@ describe('HouseholdPanel', () => {
         return drive.fetch(input, init);
       },
     });
-    render(<HouseholdPanel database={db} provider={provider} />);
+    render(<HouseholdPanel database={db} provider={provider} pickFolder={async () => null} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Create household' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Household created, but not everything could be uploaded yet (0 changes uploaded).',
     );
+  });
+
+  describe('join an existing household (US-103)', () => {
+    async function sharedHousehold() {
+      const ownerDb = openDb(freshDbName());
+      const owner = createGoogleDrive({ getAccessToken: () => 'tok', fetchFn: drive.fetch });
+      const { household } = await createHousehold(ownerDb, owner, { name: 'Biswas Family' });
+      await createRepo(ownerDb).put('monthlyIncome', {
+        id: '2027-01',
+        amountPaise: 100,
+        notes: '',
+      });
+      await pushOutbox(ownerDb, owner);
+      await ownerDb.delete();
+      return household.folderId;
+    }
+    const renderJoin = (pickFolder: PickFolder) =>
+      render(
+        <HouseholdPanel
+          database={db}
+          provider={createGoogleDrive({ getAccessToken: () => 'tok', fetchFn: drive.fetch })}
+          pickFolder={pickFolder}
+        />,
+      );
+
+    it('joins the folder I pick and reports what was downloaded (AC1)', async () => {
+      await connect();
+      const folderId = await sharedHousehold();
+      const pick = vi.fn(async () => folderId);
+      renderJoin(pick);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Join existing household' }));
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Joined "Biswas Family". 1 change downloaded.',
+      );
+      expect(await screen.findByTestId('household-name')).toHaveTextContent(
+        'Household Biswas Family in Google Drive',
+      );
+      expect((await db.monthlyIncome.get('2027-01'))?.amountPaise).toBe(100);
+      expect(pick).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows a clear error for a folder that is not a household (AC3)', async () => {
+      await connect();
+      const folder = drive.add({ name: 'Photos', mimeType: FOLDER_MIME_TYPE });
+      renderJoin(async () => folder.id);
+      await userEvent.click(await screen.findByRole('button', { name: 'Join existing household' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "This folder isn't an Expense Tracker household (there is no household.json in it).",
+      );
+      expect(screen.getByRole('button', { name: 'Join existing household' })).toBeEnabled();
+    });
+
+    it('does nothing when the picker is closed', async () => {
+      await connect();
+      renderJoin(async () => null);
+      await userEvent.click(await screen.findByRole('button', { name: 'Join existing household' }));
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByRole('status')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Join existing household' })).toBeEnabled();
+    });
+
+    it('explains a picker problem', async () => {
+      await connect();
+      renderJoin(async () => {
+        throw new PickerError("Couldn't open the Google Drive folder picker.");
+      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Join existing household' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "Couldn't open the Google Drive folder picker.",
+      );
+    });
+
+    it('asks what to do with changes already on this device, and can discard them', async () => {
+      await connect();
+      const folderId = await sharedHousehold();
+      await createRepo(db).put('monthlyIncome', { id: '2026-12', amountPaise: 5, notes: '' });
+      renderJoin(async () => folderId);
+
+      const merge = await screen.findByRole('radio', { name: 'Add them to the household' });
+      expect(merge).toBeChecked();
+      expect(
+        screen.getByText(/This device has 1 change not in any household yet/),
+      ).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('radio', { name: 'Discard them' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Join existing household' }));
+
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Joined "Biswas Family". 1 change downloaded.',
+      );
+      expect(await db.monthlyIncome.get('2026-12')).toBeUndefined();
+    });
+
+    it('merges them by default and says so', async () => {
+      await connect();
+      const folderId = await sharedHousehold();
+      await createRepo(db).put('monthlyIncome', { id: '2026-12', amountPaise: 5, notes: '' });
+      renderJoin(async () => folderId);
+      await userEvent.click(await screen.findByRole('button', { name: 'Join existing household' }));
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Joined "Biswas Family". 1 change downloaded, 1 change from this device added.',
+      );
+    });
+
+    it('says so when it joined but the download did not finish', async () => {
+      await connect();
+      const folderId = await sharedHousehold();
+      let downloads = 0;
+      render(
+        <HouseholdPanel
+          database={db}
+          provider={createGoogleDrive({
+            getAccessToken: () => 'tok',
+            fetchFn: async (input, init) => {
+              if (String(input).includes('alt=media') && ++downloads === 2)
+                return new Response('{}', { status: 500 });
+              return drive.fetch(input, init);
+            },
+          })}
+          pickFolder={async () => folderId}
+        />,
+      );
+      await userEvent.click(await screen.findByRole('button', { name: 'Join existing household' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Joined "Biswas Family", but not everything could be synced yet (0 changes downloaded). Google Drive request failed (500).',
+      );
+    });
   });
 });

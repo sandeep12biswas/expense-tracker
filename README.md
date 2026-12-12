@@ -47,6 +47,8 @@ this once:
    - **Audience → Test users → Add users**: add the Google account of **every family member** who
      will use the app. Leave the app in **Testing**; it allows up to 100 test users, which is plenty
      for a family. Google shows an "unverified app" notice at sign-in; choose **Continue**.
+     If someone sees _"… has not completed the Google verification process … Error 403:
+     access_denied"_, their account is not on this list yet: add it and try again.
 4. **Create the OAuth client ID.** **APIs & Services → Credentials → Create credentials → OAuth
    client ID** → application type **Web application**. Under **Authorized JavaScript origins** add
    every address you open the app from (no path, no trailing slash):
@@ -56,11 +58,17 @@ this once:
    No redirect URIs are needed. Click **Create** and copy the **Client ID**
    (`1234…apps.googleusercontent.com`). There is no client secret to keep: the app doesn't use one.
 
-5. **Give the client ID to the app.**
-   - Locally: copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID=<client id>`, then
-     rebuild (`npm run build`) or restart `npm run dev`.
+5. **For joining a household: enable the Google Picker API** (**APIs & Services → Library** → "Google
+   Picker API" → **Enable**) and, recommended, create an API key for it: **Credentials → Create
+   credentials → API key**, then **Edit API key** → _Application restrictions_: **Websites** with
+   the addresses above (for example `http://localhost:5173/*`), _API restrictions_: **Google Picker
+   API** only. Like the client ID, the key is public by design; the restrictions are what protect it.
+6. **Give the client ID (and API key) to the app.**
+   - Locally: copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID=<client id>` (and
+     `VITE_GOOGLE_API_KEY=<api key>`), then rebuild (`npm run build`) or restart `npm run dev`.
    - GitHub Pages: **Settings → Secrets and variables → Actions → Variables → New repository
-     variable** `VITE_GOOGLE_CLIENT_ID`. It is public by design, so a variable is right, not a secret.
+     variable** `VITE_GOOGLE_CLIENT_ID` (and `VITE_GOOGLE_API_KEY`). They are public by design, so
+     variables are right, not secrets.
 
 Then open the app and click **Connect Google Drive**. Once you have signed in, the app shows
 "Connected as <your email>". **Disconnect** forgets the account on that device and revokes access.
@@ -83,6 +91,24 @@ ExpenseTracker/
 Anything already recorded on the device is uploaded straight away, in files of up to 500 changes. A
 change leaves the device's outbox only after Drive confirms it, so a failed or interrupted upload is
 simply retried later, without duplicates.
+
+### Join a household
+
+1. The owner shares the household folder with each family member in Google Drive (right-click →
+   **Share** → their Gmail address → **Editor**). Each member must also be a test user (step 3).
+2. On the member's device: **Connect Google Drive** with their own account, then **Join existing
+   household**. Google's folder picker opens; choose the shared folder (look under **Shared with
+   me**).
+3. The app checks the folder's `household.json`, creates `devices/<deviceId>/` for this device and
+   downloads everything the other devices have written, so the totals match theirs.
+
+If the device already has changes of its own, the app asks first: **add them to the household**
+(uploaded after joining) or **discard them**. Picking a folder that isn't a household shows an error
+and changes nothing.
+
+> **To check with real accounts:** the app uses the narrow `drive.file` scope, and picking the
+> folder in Google's picker is what grants access to it. If a member can join but sees no data,
+> tell us: it means Drive didn't extend that access to the files inside the folder.
 
 ## Hosting
 
