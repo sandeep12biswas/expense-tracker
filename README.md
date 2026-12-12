@@ -133,6 +133,12 @@ sync is safe: a change leaves the queue only after Drive confirms it, an upload 
 Drive is recognised and not repeated, and a download resumes where it stopped. With the app open in
 several tabs, only one tab syncs at a time (a Web Lock), so nothing is uploaded twice.
 
+**Sync status.** A badge in the header always shows one of: **Synced**, **Pending (n)** (changes
+waiting to upload), **Syncing**, **Offline**, **Sign-in needed** or **Error** (**Not syncing** before
+the device is in a household). Tap **Sign-in needed** to sign in to Google again: a Google sign-in
+lasts about an hour, and changes keep queuing meanwhile. Tap **Error** to see what went wrong, when
+the app will retry, and **Try again now**.
+
 ## Hosting
 
 The app is **static files only**: `npm run build` writes HTML, JS, CSS, icons and a service worker to

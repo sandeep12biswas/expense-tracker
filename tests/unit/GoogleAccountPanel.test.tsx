@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GoogleAccountPanel } from '../../src/components/GoogleAccountPanel';
 import type { ExpenseDB } from '../../src/db/schema';
 import { DRIVE_FILE_SCOPE, createGoogleAuth } from '../../src/sync/googleAuth';
@@ -16,7 +16,11 @@ describe('GoogleAccountPanel', () => {
     await db.delete();
   });
 
-  function setup(outcome?: FakeOutcome, clientId: string | null = 'id.apps.googleusercontent.com') {
+  function setup(
+    outcome?: FakeOutcome,
+    clientId: string | null = 'id.apps.googleusercontent.com',
+    onConnected?: () => void,
+  ) {
     const gis = fakeGis(outcome);
     const auth = createGoogleAuth({
       db,
@@ -26,7 +30,7 @@ describe('GoogleAccountPanel', () => {
       session: memorySession(),
       isOnline: () => true,
     });
-    render(<GoogleAccountPanel database={db} auth={auth} />);
+    render(<GoogleAccountPanel database={db} auth={auth} onConnected={onConnected} />);
     return { gis };
   }
 
@@ -43,6 +47,21 @@ describe('GoogleAccountPanel', () => {
       ),
     );
     expect(screen.queryByRole('button', { name: 'Connect Google Drive' })).not.toBeInTheDocument();
+  });
+
+  it('reports a successful sign-in, so the app can sync straight away (US-107)', async () => {
+    const onConnected = vi.fn();
+    setup(undefined, undefined, onConnected);
+    await userEvent.click(screen.getByRole('button', { name: 'Connect Google Drive' }));
+    await waitFor(() => expect(onConnected).toHaveBeenCalledTimes(1));
+  });
+
+  it('does not report a failed sign-in', async () => {
+    const onConnected = vi.fn();
+    setup({ kind: 'error-callback', type: 'popup_closed' }, undefined, onConnected);
+    await userEvent.click(screen.getByRole('button', { name: 'Connect Google Drive' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(onConnected).not.toHaveBeenCalled();
   });
 
   it('shows why sign-in failed and lets the user try again', async () => {
