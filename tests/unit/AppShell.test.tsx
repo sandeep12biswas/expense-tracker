@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '../../src/components/AppShell/AppShell';
+import { ToastProvider } from '../../src/components/ui/Toast';
 import { NAV_ITEMS, pageTitle } from '../../src/components/AppShell/navItems';
 import { DESKTOP_QUERY } from '../../src/components/AppShell/useAddShortcut';
 import { getSyncState } from '../../src/db/device';
@@ -45,14 +46,16 @@ let db: ExpenseDB;
 function renderShell(path = '/', dueCount = 0) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AppShell
-        database={db}
-        engine={fakeEngine()}
-        syncBadge={<button type="button">Synced</button>}
-        dueCount={dueCount}
-      >
-        <input aria-label="Search" />
-      </AppShell>
+      <ToastProvider>
+        <AppShell
+          database={db}
+          engine={fakeEngine()}
+          syncBadge={<button type="button">Synced</button>}
+          dueCount={dueCount}
+        >
+          <input aria-label="Search" />
+        </AppShell>
+      </ToastProvider>
     </MemoryRouter>,
   );
 }

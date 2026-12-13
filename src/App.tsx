@@ -12,8 +12,10 @@ import { createGoogleDrive } from './sync/googleDrive';
 import { createFolderPicker, type PickFolder } from './sync/googlePicker';
 import type { SyncProvider } from './sync/provider';
 import { AdminPage } from './pages/AdminPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { TransactionsPage } from './pages/TransactionsPage';
 
 /** Component gallery for the screenshot tests (US-010); compiled out unless VITE_GALLERY=true. */
 const GalleryPage =
@@ -64,11 +66,8 @@ export function App({
         syncBadge={<SyncBadge database={database} engine={syncEngine} auth={googleAuth} />}
       >
         <Routes>
-          <Route path="/" element={<PlaceholderPage story="US-501 (Dashboard)" />} />
-          <Route
-            path="/transactions"
-            element={<PlaceholderPage story="US-201 and US-207 (Transactions)" />}
-          />
+          <Route path="/" element={<DashboardPage database={database} />} />
+          <Route path="/transactions" element={<TransactionsPage database={database} />} />
           <Route path="/import" element={<PlaceholderPage story="US-301 (Import)" />} />
           <Route path="/admin/*" element={<AdminPage />} />
           <Route
