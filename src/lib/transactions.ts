@@ -53,6 +53,55 @@ export function validateTransaction(values: TransactionFormValues): ValidationRe
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, amountPaise };
 }
 
+/** Paise as plain text for an input: `125050` → `'1250.50'`, `45600` → `'456'`. */
+export function paiseToInput(paise: Paise): string {
+  const rupees = Math.trunc(paise / 100);
+  const fraction = paise % 100;
+  return fraction === 0 ? String(rupees) : `${rupees}.${String(fraction).padStart(2, '0')}`;
+}
+
+/** Form values for editing an existing row (US-203). */
+export function valuesFromTransaction(txn: Transaction): TransactionFormValues {
+  const income = txn.direction === 'credit';
+  return {
+    kind: income ? 'income' : 'expense',
+    amount: paiseToInput(txn.amountPaise),
+    date: txn.date,
+    categoryId: txn.categoryId ?? '',
+    description: txn.description,
+    notes: txn.notes,
+    // An expense switched to income counts by default, like a new one.
+    countAsIncome: income ? txn.countAsIncome : true,
+  };
+}
+
+/**
+ * Applies edited form values to an existing row (US-203): only the fields the form shows
+ * change. Source, import batch, account, creator, recurring link and the Need/Want override
+ * are kept.
+ */
+export function applyEdit(
+  existing: Transaction,
+  values: TransactionFormValues,
+  amountPaise: Paise,
+): RowInput<Transaction> {
+  const edited = buildTransaction(values, amountPaise, {
+    id: existing.id,
+    deviceName: existing.createdBy,
+  });
+  // `hlc` and `updatedBy` are re-stamped by the repo on write.
+  return {
+    ...existing,
+    date: edited.date,
+    description: edited.description,
+    amountPaise: edited.amountPaise,
+    direction: edited.direction,
+    categoryId: edited.categoryId,
+    notes: edited.notes,
+    countAsIncome: edited.countAsIncome,
+  };
+}
+
 export interface NewTransactionContext {
   id: string;
   deviceName: string;

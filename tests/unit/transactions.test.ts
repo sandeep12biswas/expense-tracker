@@ -3,7 +3,10 @@ import type { Category, Transaction } from '../../src/db/schema';
 import {
   buildTransaction,
   effectiveKind,
+  applyEdit,
   monthIncome,
+  paiseToInput,
+  valuesFromTransaction,
   monthOf,
   monthSummary,
   pickableCategories,
@@ -146,6 +149,76 @@ describe('income and credits (US-202)', () => {
     expect(monthIncome(rows, { amountPaise: 8000000, deleted: false })).toBe(8000000);
     expect(monthIncome(rows, { amountPaise: 8000000, deleted: true })).toBe(5020000);
     expect(monthIncome([], undefined)).toBe(0);
+  });
+});
+
+describe('editing (US-203)', () => {
+  it.each([
+    [45600, '456'],
+    [125050, '1250.50'],
+    [1, '0.01'],
+    [10, '0.10'],
+  ])('paiseToInput(%i) = %s, which parses back to the same paise', (paise, text) => {
+    expect(paiseToInput(paise)).toBe(text);
+    expect(validateTransaction(form({ amount: text }))).toEqual({ ok: true, amountPaise: paise });
+  });
+
+  it('fills the form from a row, income included', () => {
+    const credit = txn({
+      direction: 'credit',
+      countAsIncome: false,
+      categoryId: null,
+      amountPaise: 8500000,
+      description: 'Salary',
+      notes: 'Dec',
+    });
+    expect(valuesFromTransaction(credit)).toEqual({
+      kind: 'income',
+      amount: '85000',
+      date: '2027-01-05',
+      categoryId: '',
+      description: 'Salary',
+      notes: 'Dec',
+      countAsIncome: false,
+    });
+    expect(valuesFromTransaction(txn({})).kind).toBe('expense');
+    expect(valuesFromTransaction(txn({})).countAsIncome).toBe(true);
+  });
+
+  it('changes only the fields the form shows and keeps the rest', () => {
+    const existing = txn({
+      id: 'keep',
+      source: 'csv',
+      importBatchId: 'batch-1',
+      account: 'HDFC',
+      dedupeHash: 'abc',
+      createdBy: "Asha's Phone",
+      needWantOverride: 'want',
+      recurringId: 'r1',
+      recurringPeriod: '2027-01',
+    });
+    const edited = applyEdit(
+      existing,
+      form({ kind: 'income', amount: '10', date: '2027-02-01', description: ' New ', notes: 'n' }),
+      1000,
+    );
+    expect(edited).toMatchObject({
+      id: 'keep',
+      date: '2027-02-01',
+      description: 'New',
+      notes: 'n',
+      amountPaise: 1000,
+      direction: 'credit',
+      countAsIncome: true,
+      source: 'csv',
+      importBatchId: 'batch-1',
+      account: 'HDFC',
+      dedupeHash: 'abc',
+      createdBy: "Asha's Phone",
+      needWantOverride: 'want',
+      recurringId: 'r1',
+      recurringPeriod: '2027-01',
+    });
   });
 });
 
