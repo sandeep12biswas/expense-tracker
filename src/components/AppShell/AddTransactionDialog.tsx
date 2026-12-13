@@ -21,8 +21,8 @@ export function AddTransactionDialog({
     >
       <TransactionForm
         database={database}
-        onSaved={() => {
-          toast({ message: 'Expense saved' });
+        onSaved={(_id, kind) => {
+          toast({ message: kind === 'income' ? 'Income saved' : 'Expense saved' });
           onClose();
         }}
       />

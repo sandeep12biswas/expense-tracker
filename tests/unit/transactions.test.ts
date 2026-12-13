@@ -1,22 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import type { Category, Transaction } from '../../src/db/schema';
 import {
-  buildExpense,
+  buildTransaction,
   effectiveKind,
+  monthIncome,
   monthOf,
   monthSummary,
   pickableCategories,
   todayIso,
-  validateExpense,
-  type ExpenseFormValues,
+  validateTransaction,
+  type TransactionFormValues,
 } from '../../src/lib/transactions';
 
-const form = (over: Partial<ExpenseFormValues> = {}): ExpenseFormValues => ({
+const form = (over: Partial<TransactionFormValues> = {}): TransactionFormValues => ({
+  kind: 'expense',
   amount: '456',
   date: '2027-01-05',
   categoryId: 'cat-groc',
   description: 'Vegetables',
   notes: '',
+  countAsIncome: true,
   ...over,
 });
 
@@ -39,7 +42,7 @@ function category(id: string, over: Partial<Category> = {}): Category {
 
 function txn(over: Partial<Transaction>): Transaction {
   return {
-    ...buildExpense(form(), 100, { id: crypto.randomUUID(), deviceName: 'Phone' }),
+    ...buildTransaction(form(), 100, { id: crypto.randomUUID(), deviceName: 'Phone' }),
     hlc: 'h',
     deleted: false,
     updatedBy: 'Phone',
@@ -47,23 +50,23 @@ function txn(over: Partial<Transaction>): Transaction {
   };
 }
 
-describe('validateExpense (US-201 AC2)', () => {
+describe('validateTransaction (US-201 AC2)', () => {
   it('requires an amount', () => {
-    expect(validateExpense(form({ amount: '  ' }))).toEqual({
+    expect(validateTransaction(form({ amount: '  ' }))).toEqual({
       ok: false,
       errors: { amount: 'Enter an amount' },
     });
   });
 
   it.each(['0', '0.00', '-5'])('rejects %s: the amount must be above ₹0', (amount) => {
-    expect(validateExpense(form({ amount }))).toEqual({
+    expect(validateTransaction(form({ amount }))).toEqual({
       ok: false,
       errors: { amount: 'Enter an amount above ₹0' },
     });
   });
 
   it.each(['abc', '12.345', '1e3'])('rejects %s as not a rupee amount', (amount) => {
-    const result = validateExpense(form({ amount }));
+    const result = validateTransaction(form({ amount }));
     expect(result.ok).toBe(false);
     expect(!result.ok && result.errors.amount).toMatch(/like 456/);
   });
@@ -74,24 +77,24 @@ describe('validateExpense (US-201 AC2)', () => {
     ['₹0.01', 1],
     [' 99.9 ', 9990],
   ])('accepts %s as %i paise', (amount, paise) => {
-    expect(validateExpense(form({ amount }))).toEqual({ ok: true, amountPaise: paise });
+    expect(validateTransaction(form({ amount }))).toEqual({ ok: true, amountPaise: paise });
   });
 
   it('notes, description and category are optional', () => {
-    expect(validateExpense(form({ notes: '', description: '', categoryId: '' })).ok).toBe(true);
+    expect(validateTransaction(form({ notes: '', description: '', categoryId: '' })).ok).toBe(true);
   });
 
   it('requires a date', () => {
-    expect(validateExpense(form({ date: '' }))).toEqual({
+    expect(validateTransaction(form({ date: '' }))).toEqual({
       ok: false,
       errors: { date: 'Pick a date' },
     });
   });
 });
 
-describe('buildExpense', () => {
+describe('buildTransaction', () => {
   it('builds a manual debit with trimmed text and no category when none is picked', () => {
-    const row = buildExpense(
+    const row = buildTransaction(
       form({ description: '  Milk ', notes: ' weekly ', categoryId: '' }),
       4500,
       { id: 'id-1', deviceName: 'Phone' },
@@ -109,6 +112,40 @@ describe('buildExpense', () => {
       createdBy: 'Phone',
       countAsIncome: false,
     });
+  });
+});
+
+describe('income and credits (US-202)', () => {
+  it('AC1: income is stored as a credit, apart from expenses', () => {
+    const row = buildTransaction(form({ kind: 'income', categoryId: 'seed-cat-income' }), 100, {
+      id: 'i',
+      deviceName: 'P',
+    });
+    expect(row.direction).toBe('credit');
+    expect(row.categoryId).toBe('seed-cat-income');
+  });
+
+  it('AC2: countAsIncome is kept for credits and always false for expenses', () => {
+    const ctx = { id: 'i', deviceName: 'P' };
+    expect(buildTransaction(form({ kind: 'income' }), 1, ctx).countAsIncome).toBe(true);
+    expect(
+      buildTransaction(form({ kind: 'income', countAsIncome: false }), 1, ctx).countAsIncome,
+    ).toBe(false);
+    expect(buildTransaction(form({ kind: 'expense' }), 1, ctx).countAsIncome).toBe(false);
+  });
+
+  it('AC2: month income is the credits marked to count, unless income is set for the month', () => {
+    const rows = [
+      txn({ direction: 'credit', countAsIncome: true, amountPaise: 5000000 }),
+      txn({ direction: 'credit', countAsIncome: true, amountPaise: 20000 }),
+      txn({ direction: 'credit', countAsIncome: false, amountPaise: 99900 }), // a refund
+      txn({ direction: 'credit', countAsIncome: true, amountPaise: 1, deleted: true }),
+      txn({ direction: 'debit', amountPaise: 777 }),
+    ];
+    expect(monthIncome(rows, undefined)).toBe(5020000);
+    expect(monthIncome(rows, { amountPaise: 8000000, deleted: false })).toBe(8000000);
+    expect(monthIncome(rows, { amountPaise: 8000000, deleted: true })).toBe(5020000);
+    expect(monthIncome([], undefined)).toBe(0);
   });
 });
 

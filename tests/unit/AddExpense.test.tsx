@@ -148,18 +148,24 @@ describe('AC1: saved expenses appear at once', () => {
     render(<TransactionsPage database={db} month={month} />);
     expect(await screen.findByText('No transactions this month')).toBeInTheDocument();
 
-    const { buildExpense } = await import('../../src/lib/transactions');
-    const base = { amount: '', categoryId: 'seed-cat-groceries', notes: '' };
+    const { buildTransaction } = await import('../../src/lib/transactions');
+    const base = {
+      kind: 'expense' as const,
+      amount: '',
+      categoryId: 'seed-cat-groceries',
+      notes: '',
+      countAsIncome: false,
+    };
     await repoFor().put(
       'transactions',
-      buildExpense({ ...base, date: '2027-01-03', description: 'Milk' }, 4500, {
+      buildTransaction({ ...base, date: '2027-01-03', description: 'Milk' }, 4500, {
         id: 'a',
         deviceName: 'P',
       }),
     );
     await repoFor().put(
       'transactions',
-      buildExpense({ ...base, date: '2027-01-09', description: '', categoryId: '' }, 12000, {
+      buildTransaction({ ...base, date: '2027-01-09', description: '', categoryId: '' }, 12000, {
         id: 'b',
         deviceName: 'P',
       }),
@@ -167,13 +173,13 @@ describe('AC1: saved expenses appear at once', () => {
     // Another month and deleted rows stay out.
     await repoFor().put(
       'transactions',
-      buildExpense({ ...base, date: '2027-02-01', description: 'Feb' }, 100, {
+      buildTransaction({ ...base, date: '2027-02-01', description: 'Feb' }, 100, {
         id: 'c',
         deviceName: 'P',
       }),
     );
 
-    const list = await screen.findByRole('list', { name: 'Transactions' });
+    const list = await screen.findByRole('list', { name: 'Expenses' });
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2));
     const [first, second] = within(list).getAllByRole('listitem');
     expect(first).toHaveTextContent('Uncategorized');
@@ -189,11 +195,13 @@ describe('AC1: saved expenses appear at once', () => {
   it('the dashboard summary updates live', async () => {
     render(<DashboardPage database={db} month={month} />);
     expect(await screen.findByTestId('spent')).toHaveTextContent('₹0.00');
-    const { buildExpense } = await import('../../src/lib/transactions');
+    const { buildTransaction } = await import('../../src/lib/transactions');
     await repoFor().put(
       'transactions',
-      buildExpense(
+      buildTransaction(
         {
+          kind: 'expense',
+          countAsIncome: false,
           amount: '',
           date: '2027-01-05',
           categoryId: 'seed-cat-groceries',

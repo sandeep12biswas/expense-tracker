@@ -1,4 +1,4 @@
-import type { Category, NeedWant, Transaction } from '../db/schema';
+import type { Category, MonthlyIncome, NeedWant, Transaction } from '../db/schema';
 import type { RowInput } from '../db/repo';
 import { toIsoDate } from './dates';
 import { MoneyError, parseRupees, sumPaise, type Paise } from './money';
@@ -13,25 +13,30 @@ export function monthOf(iso: string): string {
   return iso.slice(0, 7);
 }
 
+export type TransactionKind = 'expense' | 'income';
+
 /** What the add/edit form holds: text as typed, before validation. */
-export interface ExpenseFormValues {
+export interface TransactionFormValues {
+  kind: TransactionKind;
   amount: string;
   date: string;
   categoryId: string;
   description: string;
   notes: string;
+  /** Income only: include this credit in the month's income (FR-12, FR-31). */
+  countAsIncome: boolean;
 }
 
-export type ExpenseFormErrors = Partial<Record<keyof ExpenseFormValues, string>>;
+export type TransactionFormErrors = Partial<Record<keyof TransactionFormValues, string>>;
 
 export type ValidationResult =
-  { ok: true; amountPaise: Paise } | { ok: false; errors: ExpenseFormErrors };
+  { ok: true; amountPaise: Paise } | { ok: false; errors: TransactionFormErrors };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Amount is required and must be above ₹0; notes are optional (US-201 AC2). */
-export function validateExpense(values: ExpenseFormValues): ValidationResult {
-  const errors: ExpenseFormErrors = {};
+export function validateTransaction(values: TransactionFormValues): ValidationResult {
+  const errors: TransactionFormErrors = {};
   let amountPaise = 0;
   if (values.amount.trim() === '') {
     errors.amount = 'Enter an amount';
@@ -53,9 +58,9 @@ export interface NewTransactionContext {
   deviceName: string;
 }
 
-/** A manual expense row, ready for `repo.put`. */
-export function buildExpense(
-  values: ExpenseFormValues,
+/** A manual expense (debit) or income (credit) row, ready for `repo.put`. */
+export function buildTransaction(
+  values: TransactionFormValues,
   amountPaise: Paise,
   { id, deviceName }: NewTransactionContext,
 ): RowInput<Transaction> {
@@ -64,7 +69,7 @@ export function buildExpense(
     date: values.date,
     description: values.description.trim(),
     amountPaise,
-    direction: 'debit',
+    direction: values.kind === 'income' ? 'credit' : 'debit',
     categoryId: values.categoryId || null,
     needWantOverride: null,
     notes: values.notes.trim(),
@@ -73,7 +78,8 @@ export function buildExpense(
     account: '',
     dedupeHash: '',
     createdBy: deviceName,
-    countAsIncome: false,
+    // Credits only (03-design §2.1).
+    countAsIncome: values.kind === 'income' && values.countAsIncome,
     recurringId: null,
     recurringPeriod: null,
   };
@@ -121,6 +127,22 @@ export function monthSummary(
     wantPaise: sumPaise(want.map((t) => t.amountPaise)),
     count: transactions.filter((t) => !t.deleted).length,
   };
+}
+
+/**
+ * A month's income (03-design §6): the amount set for the month (US-401) if there is one, else
+ * the active credits marked to count as income.
+ */
+export function monthIncome(
+  transactions: readonly Transaction[],
+  setIncome: Pick<MonthlyIncome, 'amountPaise' | 'deleted'> | undefined,
+): Paise {
+  if (setIncome && !setIncome.deleted) return setIncome.amountPaise;
+  return sumPaise(
+    transactions
+      .filter((t) => !t.deleted && t.direction === 'credit' && t.countAsIncome)
+      .map((t) => t.amountPaise),
+  );
 }
 
 /** Active categories in display order (archived ones are hidden from pickers). */
