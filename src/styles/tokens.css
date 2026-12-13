@@ -1,0 +1,123 @@
+/*
+ * Design tokens: the only place colours, fonts, radii and shadows are defined (US-006).
+ * Source: design/mockup/tokens.css and docs/04-ui-design.md §2. Tailwind exposes them as
+ * classes through tailwind.config.ts (§2.4), so components never use raw values.
+ *
+ * Dark values apply when the user picks Dark ([data-theme="dark"], US-008) or, when no
+ * choice overrides it ([data-theme="light"]), when the system prefers dark.
+ */
+:root {
+  --bg: #f5f6f3;
+  --surface: #ffffff;
+  --surface-muted: #f1f4f1;
+  --border: #e4e8e4;
+  --border-strong: #d5dbd6;
+  --ink: #16201d;
+  --ink-2: #3b4a45;
+  --ink-3: #5b6b66;
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-soft: #e0f2ef;
+  --on-accent: #ffffff;
+  /* Need follows the accent so a rebrand re-colours Need fills too. */
+  --need: var(--accent);
+  --need-text: #0f5e57;
+  --need-bg: #e0f2ef;
+  --want: #d97706;
+  --want-solid: #b45309;
+  --want-text: #92400e;
+  --want-bg: #fef3e2;
+  --positive: #15803d;
+  --negative: #b91c1c;
+  --negative-bar: #dc2626;
+  --warning-text: #7c2d12;
+  --warning-bg: #fff7e8;
+  --hero: #16201d;
+  --hero-sub: #b9c6c1;
+  --hero-track: #2e3b37;
+  --hero-fill: #5eead4;
+  --on-hero: #ffffff;
+  --backdrop: rgb(22 32 29 / 0.55);
+
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', Inter, system-ui, sans-serif;
+
+  --r-badge: 6px;
+  --r-field: 12px;
+  --r-card: 20px;
+  --r-sheet: 24px;
+  --r-chip: 999px;
+
+  /* Derived from the accent (the mockup hard-codes the teal), so it follows a rebrand. */
+  --shadow-fab: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent);
+  --shadow-sheet: 0 -8px 24px rgb(0 0 0 / 0.12);
+  --shadow-seg: 0 1px 3px rgb(0 0 0 / 0.12);
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.12);
+
+  --focus-ring: 2px solid var(--accent);
+
+  --sidebar-w: 240px;
+  --content-max: 1200px;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0f1513;
+  --surface: #18201d;
+  --surface-muted: #212a27;
+  --border: #2a3430;
+  --border-strong: #3a4642;
+  --ink: #eef2ef;
+  --ink-2: #c3cec9;
+  --ink-3: #93a39d;
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-soft: #123a35;
+  --on-accent: #0f1513;
+  --need-text: #99f6e4;
+  --need-bg: #123a35;
+  --want: #f59e0b;
+  --want-solid: #f59e0b;
+  --want-text: #fcd34d;
+  --want-bg: #3a2a10;
+  --positive: #4ade80;
+  --negative: #f87171;
+  --negative-bar: #f87171;
+  --warning-text: #fdba74;
+  --warning-bg: #3a2410;
+  --hero: #0a0f0d;
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0f1513;
+    --surface: #18201d;
+    --surface-muted: #212a27;
+    --border: #2a3430;
+    --border-strong: #3a4642;
+    --ink: #eef2ef;
+    --ink-2: #c3cec9;
+    --ink-3: #93a39d;
+    --accent: #2dd4bf;
+    --accent-hover: #5eead4;
+    --accent-soft: #123a35;
+    --on-accent: #0f1513;
+    --need-text: #99f6e4;
+    --need-bg: #123a35;
+    --want: #f59e0b;
+    --want-solid: #f59e0b;
+    --want-text: #fcd34d;
+    --want-bg: #3a2a10;
+    --positive: #4ade80;
+    --negative: #f87171;
+    --negative-bar: #f87171;
+    --warning-text: #fdba74;
+    --warning-bg: #3a2410;
+    --hero: #0a0f0d;
+
+    color-scheme: dark;
+  }
+}

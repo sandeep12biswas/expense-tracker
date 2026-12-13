@@ -20,6 +20,7 @@
     "vite.perf.config.ts",
     "playwright.config.ts",
     "pwa-assets.config.ts",
+    "tailwind.config.ts",
     "tests/e2e",
     "tests/support",
     "src/pwa/manifest.ts"
