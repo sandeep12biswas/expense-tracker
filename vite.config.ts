@@ -3,13 +3,17 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
-import { appManifest } from './src/pwa/manifest.ts';
+import { buildManifest } from './src/pwa/manifest.ts';
+import { brandPlugin, loadBrand } from './vite-plugins/brand.ts';
 
 const { version } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ) as {
   version: string;
 };
+
+// Build-time brand (US-007): BRAND=<id> or a path to a brand config; default otherwise.
+const brand = await loadBrand();
 
 export default defineConfig({
   // GitHub Pages serves the app under /<repo>/; set BASE_PATH there. Defaults to the root.
@@ -18,6 +22,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(version),
   },
   plugins: [
+    brandPlugin(brand),
     react(),
     tailwindcss(),
     VitePWA({
@@ -25,9 +30,11 @@ export default defineConfig({
       // Registration is done by src/pwa/registerServiceWorker.ts so the app controls updates.
       injectRegister: false,
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
-      manifest: appManifest,
+      manifest: buildManifest(brand),
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // Self-hosted brand fonts render offline (US-007 AC4). Only the Latin subsets are
+        // precached (Latin-ext has ₹ and the true minus); others load on demand when online.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}', '**/*-latin-*.woff2'],
         // Any in-app URL opened offline gets the cached app shell.
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

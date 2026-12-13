@@ -16,9 +16,11 @@ export const STATIC_EXTENSIONS = new Set([
   '.ico',
   '.txt',
   '.woff2',
+  // Self-hosted fonts' fallback format, from @fontsource (US-007).
+  '.woff',
 ]);
 
-const BINARY_EXTENSIONS = new Set(['.png', '.ico', '.woff2']);
+const BINARY_EXTENSIONS = new Set(['.png', '.ico', '.woff2', '.woff']);
 
 /** Secrets that must never ship in a browser app. A public OAuth client ID is fine. */
 export const SECRET_PATTERNS = [
@@ -26,6 +28,12 @@ export const SECRET_PATTERNS = [
   { name: 'private key', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   { name: 'GitHub token', pattern: /\bgh[pousr]_[A-Za-z0-9]{30,}\b/ },
   { name: 'AWS access key', pattern: /\bAKIA[0-9A-Z]{16}\b/ },
+  // Not a secret, but equally forbidden: fonts must be self-hosted to work offline and keep
+  // third parties out (US-007 AC4, NFR-03, NFR-04).
+  {
+    name: 'font CDN link',
+    pattern: /fonts\.googleapis\.com|fonts\.gstatic\.com|use\.typekit\.net|fonts\.bunny\.net/,
+  },
 ];
 
 async function* walk(dir) {

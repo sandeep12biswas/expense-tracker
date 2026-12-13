@@ -23,6 +23,10 @@
     "tailwind.config.ts",
     "tests/e2e",
     "tests/support",
-    "src/pwa/manifest.ts"
+    "src/pwa/manifest.ts",
+    "src/brand",
+    "src/styles/contrast.ts",
+    "src/styles/tokenSheet.ts",
+    "vite-plugins"
   ]
 }

@@ -2,9 +2,13 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { appManifest } from '../../src/pwa/manifest';
+import defaultBrand from '../../src/brand/brand.config';
+import { buildManifest } from '../../src/pwa/manifest';
 
-const publicDir = resolve(__dirname, '../../public');
+const appManifest = buildManifest(defaultBrand);
+
+// The brand's assets folder is served as the site root (US-007).
+const publicDir = resolve(__dirname, '../..', defaultBrand.assetsDir);
 const icons = appManifest.icons ?? [];
 const hex = /^#[0-9a-f]{6}$/i;
 
@@ -13,7 +17,8 @@ describe('web app manifest (AC1, AC3: installability)', () => {
   it('has a name and a short name for the home screen', () => {
     expect(appManifest.name).toBe('Family Expense Tracker');
     expect(appManifest.short_name).toBeTruthy();
-    expect(appManifest.short_name!.length).toBeLessThanOrEqual(12);
+    // "Family Expenses" per the mockup sidebar (US-007); short enough for home-screen labels.
+    expect(appManifest.short_name!.length).toBeLessThanOrEqual(15);
   });
 
   it('opens as a standalone app', () => {

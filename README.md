@@ -248,13 +248,15 @@ It runs in CI as part of `npm run test:e2e`.
 | `npm run lint`                    | ESLint                                                                          |
 | `npm run typecheck`               | TypeScript, strict mode                                                         |
 | `npm run format` / `format:check` | Prettier                                                                        |
-| `npm run generate-pwa-assets`     | Regenerates the app icons in `public/` from `public/icon.svg`                   |
+| `npm run generate-pwa-assets`     | Regenerates the brand's PWA icons from its `icon.svg` (`BRAND=<id>` for others) |
 
 ## Project layout
 
 ```
-public/            icon source (icon.svg) and generated PWA icons
 src/
+  brand/           brand config (name, icons, fonts, palette); examples/ holds a second brand.
+                   Build another brand with BRAND=<id> npm run build. Its assets folder is the site root.
+  styles/          design tokens (tokens.css) and WCAG contrast checks
   App.tsx          app shell (placeholder until the full layout lands)
   db/              IndexedDB schema, the write path (repo), device identity, storage persistence
   lib/             pure helpers (money in paise)

@@ -16,7 +16,8 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 dist-pages/
-dist-perf/
+dist-perf
+dist-brand/
 
 # Local environment (only .env.example is committed)
 .env
