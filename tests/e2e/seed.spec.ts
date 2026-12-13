@@ -29,7 +29,7 @@ test.describe('US-405: seed categories', () => {
   test('AC1: first launch creates the default categories and rules, without pending changes', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/settings');
     await expect(page.getByTestId('device-id')).toHaveText(/^[0-9a-f]{8}$/);
 
     await expect.poll(async () => (await readAll(page, 'categories')).length).toBe(19);
@@ -43,7 +43,7 @@ test.describe('US-405: seed categories', () => {
   });
 
   test('AC2: reloading does not create a second set', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/settings');
     await expect.poll(async () => (await readAll(page, 'categories')).length).toBe(19);
     const rules = (await readAll(page, 'rules')).length;
 

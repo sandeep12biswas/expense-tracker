@@ -31,7 +31,7 @@ test.describe('US-108: manual "Sync now"', () => {
     drive = new FakeDrive(E2E_ACCESS_TOKEN);
     await stubGoogle(context);
     await stubDrive(context, drive);
-    await page.goto('/');
+    await page.goto('/settings');
     await openSignIn(page);
     await finishSignIn(page);
     await page.getByRole('button', { name: 'Create household' }).click();
@@ -41,7 +41,7 @@ test.describe('US-108: manual "Sync now"', () => {
     await stubGoogle(bContext);
     await stubDrive(bContext, drive);
     b = await bContext.newPage();
-    await b.goto('/');
+    await b.goto('/settings');
     await openSignIn(b);
     await finishSignIn(b);
     await b.getByRole('button', { name: 'Join existing household' }).click();

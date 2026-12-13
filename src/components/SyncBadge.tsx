@@ -1,12 +1,10 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useId, useState } from 'react';
-import { SYNC_STATE_KEY } from '../db/device';
 import type { ExpenseDB } from '../db/schema';
-import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { useSyncEngine } from '../hooks/useSyncEngine';
+import { useSyncStatus } from '../hooks/useSyncStatus';
 import type { SyncEngine } from '../sync/engine';
 import { GoogleAuthError, type GoogleAuth } from '../sync/googleAuth';
-import { statusLabel, syncStatus, type SyncStatus } from '../sync/status';
+import { statusLabel } from '../sync/status';
+import { SyncStatusIcon } from './SyncStatusIcon';
 
 export interface SyncBadgeProps {
   database: ExpenseDB;
@@ -14,30 +12,12 @@ export interface SyncBadgeProps {
   auth: GoogleAuth;
 }
 
-const ICONS: Record<SyncStatus['kind'], string> = {
-  'not-syncing': '○',
-  synced: '✓',
-  pending: '↑',
-  syncing: '↻',
-  offline: '⊘',
-  'sign-in-needed': '🔑',
-  error: '⚠',
-};
-
 const time = (ms: number) =>
   new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 
 /** The always-visible sync status (FR-07). Sign-in needed and Error explain what to do next. */
 export function SyncBadge({ database, engine, auth }: SyncBadgeProps) {
-  const state = useSyncEngine(engine);
-  const online = useOnlineStatus();
-  const pending = useLiveQuery(() => database.outbox.count(), [database]) ?? 0;
-  const inHousehold =
-    useLiveQuery(
-      async () => Boolean((await database.syncState.get(SYNC_STATE_KEY))?.householdRef),
-      [database],
-    ) ?? false;
-  const status = syncStatus({ inHousehold, online, pending, engine: state });
+  const status = useSyncStatus(database, engine);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -95,9 +75,7 @@ export function SyncBadge({ database, engine, auth }: SyncBadgeProps) {
           else if (explains) setOpen((value) => !value);
         }}
       >
-        <span aria-hidden="true" className={status.kind === 'syncing' ? 'spin' : undefined}>
-          {ICONS[status.kind]}
-        </span>{' '}
+        <SyncStatusIcon kind={status.kind} />
         {statusLabel(status)}
       </button>
       <span className="visually-hidden" role="status" aria-live="polite">

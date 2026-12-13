@@ -74,8 +74,11 @@ test.describe('AC2: starts offline after the first load', () => {
 
     await context.setOffline(true);
     await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Family Expense Tracker');
+    // The network status lives on Settings since the app shell (US-009).
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings');
     await expect(page.getByTestId('network-status')).toHaveText('Offline – everything still works');
   });
 
@@ -85,7 +88,7 @@ test.describe('AC2: starts offline after the first load', () => {
     await context.setOffline(true);
     await page.goto('/transactions?month=2027-01');
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Family Expense Tracker');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Transactions');
   });
 
   test('a fresh visit without a network fails, proving the cache is what serves the app', async ({

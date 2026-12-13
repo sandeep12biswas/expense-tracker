@@ -10,7 +10,7 @@ test.describe('US-102: create a household', () => {
     drive = new FakeDrive(E2E_ACCESS_TOKEN);
     await stubGoogle(context);
     await stubDrive(context, drive);
-    await page.goto('/');
+    await page.goto('/settings');
     await expect(page.getByTestId('device-id')).toHaveText(/^[0-9a-f]{8}$/);
   });
 

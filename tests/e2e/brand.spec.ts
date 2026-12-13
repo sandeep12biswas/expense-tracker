@@ -5,7 +5,7 @@ test.describe('US-007 AC2: a second brand is a rebuild, not an edit', () => {
   test('title, name, logo and theme colour come from the indigo brand', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle('Household Ledger');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Household Ledger');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
     await expect(page.getByTestId('brand-name')).toHaveText('Ledger');
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#4338ca');
   });

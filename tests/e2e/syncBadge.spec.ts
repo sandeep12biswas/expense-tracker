@@ -12,7 +12,7 @@ test.describe('US-107: sync status indicator', () => {
     drive = new FakeDrive(E2E_ACCESS_TOKEN);
     await stubGoogle(context);
     await stubDrive(context, drive);
-    await page.goto('/');
+    await page.goto('/settings');
   });
 
   async function createHousehold(page: Page) {
@@ -75,7 +75,7 @@ test.describe('US-107: sync status indicator', () => {
     await createHousehold(page);
     // A new tab has no Google token (it lives in each tab's session storage).
     const tab = await context.newPage();
-    await tab.goto('/');
+    await tab.goto('/settings');
     await expect(badge(tab)).toHaveText(/Sign-in needed/);
 
     await badge(tab).click();

@@ -257,7 +257,9 @@ src/
   brand/           brand config (name, icons, fonts, palette); examples/ holds a second brand.
                    Build another brand with BRAND=<id> npm run build. Its assets folder is the site root.
   styles/          design tokens (tokens.css) and WCAG contrast checks
-  App.tsx          app shell (placeholder until the full layout lands)
+  App.tsx          routes inside the responsive app shell
+  components/      AppShell/ (sidebar, bottom nav, header, FAB) and feature components
+  pages/           one component per route; placeholders until each screen's story
   db/              IndexedDB schema, the write path (repo), device identity, storage persistence
   lib/             pure helpers (money in paise)
   sync/            hybrid logical clock

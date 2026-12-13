@@ -25,7 +25,7 @@ test.describe('US-104: automatic sync across devices', () => {
     a = page;
     await stubGoogle(context);
     await stubDrive(context, drive);
-    await a.goto('/');
+    await a.goto('/settings');
     await connect(a);
     await a.getByRole('button', { name: 'Create household' }).click();
     await expect(a.getByTestId('household-name')).toBeVisible();
@@ -36,7 +36,7 @@ test.describe('US-104: automatic sync across devices', () => {
     await stubDrive(bContext, drive);
     b = await bContext.newPage();
     await b.clock.install();
-    await b.goto('/');
+    await b.goto('/settings');
     await connect(b);
     await b.getByRole('button', { name: 'Join existing household' }).click();
     await pickFolder(b, drive.findPath('ExpenseTracker')!.id);

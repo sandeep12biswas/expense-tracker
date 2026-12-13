@@ -11,7 +11,11 @@ test.describe('AC2: hosted under a GitHub Pages sub-path', () => {
     });
     await page.goto(BASE);
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Family Expense Tracker');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
+    // Client-side navigation stays under the sub-path (mobile: Settings is reached via Admin).
+    await page.getByTestId('bottom-nav').getByRole('link', { name: 'Admin' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(`${BASE}settings`);
     await expect(page.getByTestId('device-id')).toHaveText(/^[0-9a-f]{8}$/);
     expect(failed).toEqual([]);
   });
@@ -42,7 +46,7 @@ test.describe('AC2: hosted under a GitHub Pages sub-path', () => {
 
     await context.setOffline(true);
     await page.goto(`${BASE}transactions`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Family Expense Tracker');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Transactions');
   });
 
   test('serves nothing outside the sub-path, like a project site', async ({ request }) => {
