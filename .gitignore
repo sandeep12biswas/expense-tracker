@@ -6,3 +6,19 @@
 
 # Documentation folder
 docs/
+
+# Dependencies, build and test output
+node_modules/
+dist/
+dev-dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+dist-pages/
+dist-perf/
+
+# Local environment (only .env.example is committed)
+.env
+.env.*
+!.env.example
