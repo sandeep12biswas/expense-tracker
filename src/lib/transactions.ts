@@ -1,5 +1,5 @@
 import type { Category, MonthlyIncome, NeedWant, Transaction } from '../db/schema';
-import type { RowInput } from '../db/repo';
+import type { Repo, RowInput } from '../db/repo';
 import { toIsoDate } from './dates';
 import { MoneyError, parseRupees, sumPaise, type Paise } from './money';
 
@@ -199,4 +199,23 @@ export function pickableCategories(categories: readonly Category[]): Category[] 
   return categories
     .filter((c) => !c.deleted && !c.archived)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+}
+
+/**
+ * Delete with undo (US-204, FR-14). Deleting writes a tombstone straight away (queued for sync),
+ * so the deletion holds even if the app closes; Undo writes the row back as active with a newer
+ * HLC, so the restore wins on every device too.
+ */
+export async function deleteTransaction(
+  repo: Pick<Repo, 'remove'>,
+  id: string,
+): Promise<Transaction> {
+  return repo.remove('transactions', id);
+}
+
+export async function restoreTransaction(
+  repo: Pick<Repo, 'put'>,
+  latest: Transaction,
+): Promise<Transaction> {
+  return repo.put('transactions', { ...latest, deleted: false });
 }
