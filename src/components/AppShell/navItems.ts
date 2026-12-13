@@ -24,5 +24,6 @@ export function pageTitle(pathname: string): string {
   const match = NAV_ITEMS.find((item) =>
     item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(`${item.to}/`),
   );
+  if (pathname === '/__gallery') return 'Components';
   return match?.label ?? 'Dashboard';
 }

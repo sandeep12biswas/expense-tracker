@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell/AppShell';
 import { SyncBadge } from './components/SyncBadge';
 import { UpdatePrompt } from './components/UpdatePrompt';
+import { ToastProvider } from './components/ui/Toast';
 import { db, type ExpenseDB } from './db/schema';
 import type { StorageStatus } from './db/storage';
 import { createSyncEngine, type SyncEngine } from './sync/engine';
@@ -13,6 +14,10 @@ import type { SyncProvider } from './sync/provider';
 import { AdminPage } from './pages/AdminPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { SettingsPage } from './pages/SettingsPage';
+
+/** Component gallery for the screenshot tests (US-010); compiled out unless VITE_GALLERY=true. */
+const GalleryPage =
+  import.meta.env.VITE_GALLERY === 'true' ? lazy(() => import('./pages/GalleryPage')) : null;
 
 const NEVER: Promise<StorageStatus> = new Promise(() => {});
 
@@ -52,7 +57,7 @@ export function App({
   useEffect(() => syncEngine.start(), [syncEngine]);
 
   return (
-    <>
+    <ToastProvider>
       <AppShell
         database={database}
         engine={syncEngine}
@@ -79,10 +84,20 @@ export function App({
               />
             }
           />
+          {GalleryPage && (
+            <Route
+              path="/__gallery"
+              element={
+                <Suspense fallback={null}>
+                  <GalleryPage />
+                </Suspense>
+              }
+            />
+          )}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppShell>
       <UpdatePrompt />
-    </>
+    </ToastProvider>
   );
 }
