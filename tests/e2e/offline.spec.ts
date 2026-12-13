@@ -11,7 +11,7 @@ test.describe('US-105: offline changes sync later', () => {
     drive = new FakeDrive(E2E_ACCESS_TOKEN);
     await stubGoogle(context);
     await stubDrive(context, drive);
-    await page.goto('/');
+    await page.goto('/settings');
     await openSignIn(page);
     await finishSignIn(page);
     await page.getByRole('button', { name: 'Create household' }).click();
@@ -86,7 +86,7 @@ test.describe('US-105: offline changes sync later', () => {
     await context.unrouteAll({ behavior: 'ignoreErrors' });
     await stubGoogle(context);
     await stubDrive(context, drive);
-    await page.goto('/');
+    await page.goto('/settings');
     await expect(page.getByTestId('device-id')).toHaveText(deviceId);
     await expect(page.getByTestId('pending-changes')).toHaveText('0');
 

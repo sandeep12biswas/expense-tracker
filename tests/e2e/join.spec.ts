@@ -122,7 +122,7 @@ test.describe('US-103: join an existing household', () => {
     householdFolder = ownersHousehold(drive);
     await stubGoogle(context);
     await stubDrive(context, drive);
-    await page.goto('/');
+    await page.goto('/settings');
     await expect(page.getByTestId('device-id')).toHaveText(/^[0-9a-f]{8}$/);
   });
 

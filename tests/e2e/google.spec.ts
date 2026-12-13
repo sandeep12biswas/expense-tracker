@@ -10,7 +10,7 @@ test.describe('US-101: connect Google account', () => {
   test('AC1 + AC3: "Connect Google Drive" opens Google sign-in asking only for drive.file', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/settings');
     const popup = await openSignIn(page);
 
     const url = new URL(popup.url());
@@ -23,7 +23,7 @@ test.describe('US-101: connect Google account', () => {
   test('AC2: after sign-in the app shows the account email, also after a reload', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/settings');
     await openSignIn(page);
     await finishSignIn(page);
 
@@ -33,7 +33,7 @@ test.describe('US-101: connect Google account', () => {
   });
 
   test('a cancelled sign-in explains itself and can be retried', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/settings');
     await openSignIn(page);
     await finishSignIn(page, 'cancel');
 
@@ -42,7 +42,7 @@ test.describe('US-101: connect Google account', () => {
   });
 
   test('disconnect revokes the token and forgets the account', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/settings');
     await openSignIn(page);
     await finishSignIn(page);
     await page.getByRole('button', { name: 'Disconnect' }).click();

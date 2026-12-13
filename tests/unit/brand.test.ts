@@ -122,8 +122,13 @@ describe('selecting a brand at build time (US-007 AC2)', () => {
   it('no component or page refers to a specific brand', () => {
     const files = [
       'src/App.tsx',
-      ...readdirSync(join(ROOT, 'src/components')).map((f) => `src/components/${f}`),
+      ...['src/components', 'src/pages'].flatMap((dir) =>
+        (readdirSync(join(ROOT, dir), { recursive: true }) as string[])
+          .filter((f) => /\.tsx?$/.test(f))
+          .map((f) => `${dir}/${f}`),
+      ),
     ];
+    expect(files.length).toBeGreaterThan(10);
     for (const f of files) {
       const text = readFileSync(join(ROOT, f), 'utf8');
       expect(text, f).not.toMatch(/Family Expense|Household Ledger|brand\.config/);

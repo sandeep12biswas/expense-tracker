@@ -37,7 +37,7 @@ test.describe('US-007: default brand and self-hosted fonts', () => {
         document.fonts.load('600 16px Inter'),
         document.fonts.load('600 24px "Space Grotesk"'),
       ]);
-      const logo = document.querySelector<HTMLImageElement>('img.logo');
+      const logo = document.querySelector<HTMLImageElement>('[data-testid="brand-logo"]');
       return {
         inter: document.fonts.check('600 16px Inter'),
         grotesk: document.fonts.check('600 24px "Space Grotesk"'),

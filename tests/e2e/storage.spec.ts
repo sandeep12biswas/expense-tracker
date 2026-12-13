@@ -31,7 +31,7 @@ async function deviceIdOnScreen(page: Page) {
 
 test.describe('AC1: persistent storage is requested on first launch', () => {
   test('records the request and shows the storage status', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/settings');
 
     await expect(page.getByTestId('storage-status')).toHaveText(
       /^(Persistent|Best effort \(the browser may clear it\))$/,
@@ -47,7 +47,7 @@ test.describe('AC3: local data survives restarts', () => {
     page,
     context,
   }) => {
-    await page.goto('/');
+    await page.goto('/settings');
     const firstId = await deviceIdOnScreen(page);
     await expect(page.getByTestId('pending-changes')).toHaveText('0');
     expect(await readRecord(page, 'syncState', 'device')).toMatchObject({ deviceId: firstId });
@@ -76,7 +76,7 @@ test.describe('AC3: local data survives restarts', () => {
     for (let i = 0; i < 2; i += 1) {
       const context = await browser.newContext();
       const page = await context.newPage();
-      await page.goto('/');
+      await page.goto('/settings');
       ids.push(await deviceIdOnScreen(page));
       await context.close();
     }
