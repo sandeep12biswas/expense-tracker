@@ -11,6 +11,7 @@ export default tseslint.config(
       'dist',
       'dist-pages',
       'dist-perf',
+      'dist-brand',
       'dev-dist',
       'coverage',
       'playwright-report',

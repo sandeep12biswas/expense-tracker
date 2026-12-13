@@ -5,6 +5,8 @@ const port = 4173;
 const pagesPort = 4174;
 /** Serves the performance harness (tests/perf) for the budget tests (US-005). */
 const perfPort = 4175;
+/** Serves a build of the sample second brand (US-007 AC2): BRAND=indigo. */
+const brandPort = 4176;
 export const PAGES_BASE = '/expense-tracker/';
 export const E2E_GOOGLE_CLIENT_ID = '000000000000-e2etest.apps.googleusercontent.com';
 
@@ -22,12 +24,12 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /(pages|perf)\.spec\.ts/,
+      testIgnore: /(pages|perf|brand)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], channel: 'chrome' },
     },
     {
       name: 'mobile-chrome',
-      testIgnore: /(pages|perf)\.spec\.ts/,
+      testIgnore: /(pages|perf|brand)\.spec\.ts/,
       use: { ...devices['Pixel 7'], channel: 'chrome' },
     },
     {
@@ -37,6 +39,15 @@ export default defineConfig({
         ...devices['Pixel 7'],
         channel: 'chrome',
         baseURL: `http://localhost:${pagesPort}`,
+      },
+    },
+    {
+      name: 'brand',
+      testMatch: /brand\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chrome',
+        baseURL: `http://localhost:${brandPort}`,
       },
     },
     {
@@ -70,6 +81,13 @@ export default defineConfig({
     {
       command: `npx vite build --config vite.perf.config.ts && node scripts/serve.mjs --root dist-perf --port ${perfPort}`,
       url: `http://localhost:${perfPort}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: `npx vite build --outDir dist-brand && node scripts/serve.mjs --root dist-brand --port ${brandPort}`,
+      env: { BRAND: 'indigo' },
+      url: `http://localhost:${brandPort}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

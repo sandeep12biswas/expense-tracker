@@ -89,9 +89,8 @@ describe('design tokens as Tailwind classes (US-006 AC1)', () => {
 // US-006 AC3: changing only --accent must re-colour every accent use, so nothing outside the
 // token file may hold a colour literal, and the accent-derived tokens must reference var(--accent).
 describe('accent is the single source for accent-coloured UI (US-006 AC3)', () => {
-  // Token files (src/styles) hold the raw values; the manifest's colours move to the brand
-  // config in US-007.
-  const isExempt = (f: string) => f.startsWith('src/styles/') || f === 'src/pwa/manifest.ts';
+  // Token files (src/styles) and brand configs (src/brand, US-007) hold the raw values.
+  const isExempt = (f: string) => f.startsWith('src/styles/') || f.startsWith('src/brand/');
   const COLOR = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?)\s*\(/gi;
 
   function files(dir: string): string[] {

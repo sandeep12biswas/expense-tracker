@@ -23,7 +23,7 @@ test.describe('AC1 / AC3: installable', () => {
     const manifest = await response.json();
     expect(manifest).toMatchObject({
       name: 'Family Expense Tracker',
-      short_name: 'Expenses',
+      short_name: 'Family Expenses',
       display: 'standalone',
       start_url: './',
       scope: './',
@@ -45,7 +45,7 @@ test.describe('AC1 / AC3: installable', () => {
       'content',
       'yes',
     );
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0F766E');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0f766e');
   });
 
   test('Chrome reports no installability errors', async ({ browserName, baseURL }, testInfo) => {

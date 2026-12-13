@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import brand from 'virtual:brand';
 import { DeviceStoragePanel } from './components/DeviceStoragePanel';
 import { GoogleAccountPanel } from './components/GoogleAccountPanel';
 import { HouseholdPanel } from './components/HouseholdPanel';
@@ -8,7 +9,6 @@ import { UpdatePrompt } from './components/UpdatePrompt';
 import { db, type ExpenseDB } from './db/schema';
 import type { StorageStatus } from './db/storage';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
-import { APP_NAME } from './pwa/manifest';
 import { createSyncEngine, type SyncEngine } from './sync/engine';
 import { createGoogleAuth, type GoogleAuth } from './sync/googleAuth';
 import { createGoogleDrive } from './sync/googleDrive';
@@ -56,18 +56,20 @@ export function App({
   return (
     <>
       <header className="app-header">
-        <span className="app-header-title">{APP_NAME}</span>
+        <span className="app-header-title" data-testid="brand-name">
+          {brand.shortName}
+        </span>
         <SyncBadge database={database} engine={syncEngine} auth={googleAuth} />
       </header>
       <main className="shell">
         <img
           className="logo"
-          src={`${import.meta.env.BASE_URL}icon.svg`}
+          src={`${import.meta.env.BASE_URL}${brand.logo}`}
           alt=""
           width={72}
           height={72}
         />
-        <h1>{APP_NAME}</h1>
+        <h1>{brand.name}</h1>
         <p className="tagline">Private, offline-first expense tracking for your household.</p>
         <p className={online ? 'status' : 'status offline'} data-testid="network-status">
           {online ? 'Online' : 'Offline – everything still works'}

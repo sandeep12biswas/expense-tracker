@@ -25,6 +25,9 @@
     "generate-pwa-assets": "pwa-assets-generator"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/space-grotesk": "^5.3.1",
     "dexie": "4.4.7",
     "dexie-react-hooks": "4.4.0",
     "react": "18.3.1",
