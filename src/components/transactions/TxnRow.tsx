@@ -8,17 +8,19 @@ import { NeedWantBadge } from '../ui/NeedWantBadge';
 export interface TxnRowProps {
   txn: Transaction;
   categories: ReadonlyMap<string, Category>;
+  /** Opens the edit sheet (US-203). */
+  onEdit?: (txn: Transaction) => void;
 }
 
 /** One transaction (04-ui-design §4 TxnRow): tile, description, meta line, amount. */
-export function TxnRow({ txn, categories }: TxnRowProps) {
+export function TxnRow({ txn, categories, onEdit }: TxnRowProps) {
   const category = txn.categoryId ? categories.get(txn.categoryId) : undefined;
   const credit = txn.direction === 'credit';
   const excluded = Boolean(category?.excludeFromSpend);
   const kind = effectiveKind(txn, categories);
   const title = txn.description || category?.name || 'Uncategorized';
-  return (
-    <li className="flex items-center gap-3 border-b border-border px-1 py-3 last:border-b-0">
+  const body = (
+    <>
       <span
         aria-hidden="true"
         className={cx(
@@ -49,6 +51,26 @@ export function TxnRow({ txn, categories }: TxnRowProps) {
           ? formatRupees(txn.amountPaise, { sign: 'always' })
           : formatRupees(-txn.amountPaise, { sign: excluded ? 'never' : 'auto' })}
       </span>
+    </>
+  );
+  const row = 'flex w-full items-center gap-3 px-1 py-3 text-left';
+  return (
+    <li className="border-b border-border last:border-b-0">
+      {onEdit ? (
+        <button
+          type="button"
+          aria-label={`Edit ${title}, ${formatRupees(txn.amountPaise)}, ${formatDayMonth(txn.date)}`}
+          className={cx(
+            row,
+            'cursor-pointer rounded-field bg-transparent text-ink hover:bg-surface-muted',
+          )}
+          onClick={() => onEdit(txn)}
+        >
+          {body}
+        </button>
+      ) : (
+        <div className={row}>{body}</div>
+      )}
     </li>
   );
 }

@@ -1,12 +1,15 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { getSyncState } from '../../db/device';
 import { createRepo } from '../../db/repo';
-import type { ExpenseDB } from '../../db/schema';
-import { useCategories } from '../../hooks/useCategories';
+import type { ExpenseDB, Transaction } from '../../db/schema';
+import { useAllCategories } from '../../hooks/useCategories';
 import { MONTH_ABBREVIATIONS } from '../../lib/dates';
 import {
+  applyEdit,
   buildTransaction,
+  pickableCategories,
   todayIso,
+  valuesFromTransaction,
   validateTransaction,
   type TransactionFormErrors,
   type TransactionFormValues,
@@ -34,6 +37,8 @@ function monthLabel(iso: string): string {
 
 export interface TransactionFormProps {
   database: ExpenseDB;
+  /** The row to edit (US-203); omitted when adding. */
+  transaction?: Transaction;
   /** Called after the row is stored and queued for sync. */
   onSaved: (id: string, kind: TransactionKind) => void;
   /** Today's date; injected by tests. */
@@ -45,18 +50,27 @@ export interface TransactionFormProps {
  * description and notes; income can count towards the month's income. Saves through the repo, so
  * the row is stored and queued for sync in one IndexedDB transaction.
  */
-export function TransactionForm({ database, onSaved, today = todayIso() }: TransactionFormProps) {
-  const categories = useCategories(database);
+export function TransactionForm({
+  database,
+  transaction,
+  onSaved,
+  today = todayIso(),
+}: TransactionFormProps) {
+  const allCategories = useAllCategories(database);
   const repo = useMemo(() => createRepo(database), [database]);
-  const [values, setValues] = useState<TransactionFormValues>({
-    kind: 'expense',
-    amount: '',
-    date: today,
-    categoryId: '',
-    description: '',
-    notes: '',
-    countAsIncome: true,
-  });
+  const [values, setValues] = useState<TransactionFormValues>(() =>
+    transaction
+      ? valuesFromTransaction(transaction)
+      : {
+          kind: 'expense',
+          amount: '',
+          date: today,
+          categoryId: '',
+          description: '',
+          notes: '',
+          countAsIncome: true,
+        },
+  );
   const [errors, setErrors] = useState<TransactionFormErrors>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -89,11 +103,16 @@ export function TransactionForm({ database, onSaved, today = todayIso() }: Trans
     setSaving(true);
     setSaveError(null);
     try {
-      const { deviceName } = await getSyncState(database);
-      const saved = await repo.put(
-        'transactions',
-        buildTransaction(values, result.amountPaise, { id: crypto.randomUUID(), deviceName }),
-      );
+      let row;
+      if (transaction) {
+        // Re-read so a change that synced in while the sheet was open is not lost.
+        const latest = (await database.transactions.get(transaction.id)) ?? transaction;
+        row = applyEdit(latest, values, result.amountPaise);
+      } else {
+        const { deviceName } = await getSyncState(database);
+        row = buildTransaction(values, result.amountPaise, { id: crypto.randomUUID(), deviceName });
+      }
+      const saved = await repo.put('transactions', row);
       onSaved(saved.id, values.kind);
     } catch {
       setSaveError('Could not save. Please try again.');
@@ -101,6 +120,10 @@ export function TransactionForm({ database, onSaved, today = todayIso() }: Trans
     }
   }
 
+  // Active categories, plus the row's own category if it has since been archived.
+  const categories = pickableCategories(allCategories);
+  const current = allCategories.find((c) => c.id === values.categoryId);
+  if (current && !categories.includes(current)) categories.push(current);
   const options = [
     { value: '', label: 'Uncategorized' },
     ...categories.map((c) => ({ value: c.id, label: `${c.icon} ${c.name}` })),
