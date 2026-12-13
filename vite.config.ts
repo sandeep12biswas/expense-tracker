@@ -53,7 +53,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/main.tsx', 'src/vite-env.d.ts'],
+      // The gallery is test scaffolding for the screenshot tests (US-010).
+      exclude: ['src/main.tsx', 'src/vite-env.d.ts', 'src/pages/GalleryPage.tsx'],
       reporter: ['text', 'text-summary'],
     },
   },

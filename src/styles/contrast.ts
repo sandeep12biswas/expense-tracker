@@ -65,6 +65,9 @@ export const TEXT_PAIRS: ReadonlyArray<readonly [text: string, background: strin
   ['on-hero', 'hero'],
   ['hero-sub', 'hero'],
   ['surface', 'ink'],
+  // DueStatus pills (US-010).
+  ['surface', 'negative'],
+  ['want-text', 'want-bg'],
 ];
 
 export type Palette = Readonly<Record<string, string>>;

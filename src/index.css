@@ -27,7 +27,21 @@
   }
 }
 
-/* Legacy classes, replaced by components in US-010. Layered so Tailwind utilities win. */
+/* Sheet slide-in (US-010); skipped when the user prefers reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-panel {
+    animation: sheet-up 0.2s ease-out;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+}
+
+/* Legacy classes, kept for the setup panels. Layered so Tailwind utilities win. */
 @layer components {
   .version {
     margin: 8px 0 0;

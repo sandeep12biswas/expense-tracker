@@ -12,6 +12,10 @@ export const E2E_GOOGLE_CLIENT_ID = '000000000000-e2etest.apps.googleusercontent
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  expect: {
+    // Screenshot tests (US-010): small tolerance for anti-aliasing differences between machines.
+    toHaveScreenshot: { maxDiffPixelRatio: 0.0005, animations: 'disabled', caret: 'hide' },
+  },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -24,12 +28,12 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /(pages|perf|brand)\.spec\.ts/,
+      testIgnore: /(pages|perf|brand|visual)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], channel: 'chrome' },
     },
     {
       name: 'mobile-chrome',
-      testIgnore: /(pages|perf|brand)\.spec\.ts/,
+      testIgnore: /(pages|perf|brand|visual)\.spec\.ts/,
       use: { ...devices['Pixel 7'], channel: 'chrome' },
     },
     {
@@ -50,6 +54,29 @@ export default defineConfig({
         baseURL: `http://localhost:${brandPort}`,
       },
     },
+    // US-010 AC3: screenshots of the shell and every base component (viewports set per test).
+    {
+      name: 'visual',
+      testMatch: /visual\.spec\.ts/,
+      // Fixed locale and time zone so native controls (e.g. date inputs) render the same everywhere.
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chrome',
+        locale: 'en-IN',
+        timezoneId: 'Asia/Kolkata',
+      },
+    },
+    {
+      name: 'visual-brand',
+      testMatch: /visual\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chrome',
+        locale: 'en-IN',
+        timezoneId: 'Asia/Kolkata',
+        baseURL: `http://localhost:${brandPort}`,
+      },
+    },
     {
       name: 'perf',
       testMatch: /perf\.spec\.ts/,
@@ -66,7 +93,8 @@ export default defineConfig({
     {
       command: `npm run build && node scripts/serve.mjs --port ${port}`,
       // A dummy public client ID so "Connect Google Drive" is enabled; Google is stubbed in tests.
-      env: { VITE_GOOGLE_CLIENT_ID: E2E_GOOGLE_CLIENT_ID },
+      // VITE_GALLERY adds the component gallery the screenshot tests use (US-010).
+      env: { VITE_GOOGLE_CLIENT_ID: E2E_GOOGLE_CLIENT_ID, VITE_GALLERY: 'true' },
       url: `http://localhost:${port}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
@@ -86,7 +114,7 @@ export default defineConfig({
     },
     {
       command: `npx vite build --outDir dist-brand && node scripts/serve.mjs --root dist-brand --port ${brandPort}`,
-      env: { BRAND: 'indigo' },
+      env: { BRAND: 'indigo', VITE_GALLERY: 'true' },
       url: `http://localhost:${brandPort}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
