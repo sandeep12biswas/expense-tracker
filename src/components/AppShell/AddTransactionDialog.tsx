@@ -1,23 +1,31 @@
-import { Button } from '../ui/Button';
+import type { ExpenseDB } from '../../db/schema';
+import { TransactionForm, TransactionFormFooter } from '../transactions/TransactionForm';
+import { useToast } from '../ui/toastContext';
 import { Sheet } from '../ui/Sheet';
 
-/**
- * Placeholder for Add transaction: the shell wires the FAB, sidebar button and `N` shortcut
- * to it; the real form arrives with US-201.
- */
-export function AddTransactionDialog({ onClose }: { onClose: () => void }) {
+/** Add transaction (US-201), opened by the FAB, the sidebar button and the `N` shortcut. */
+export function AddTransactionDialog({
+  database,
+  onClose,
+}: {
+  database: ExpenseDB;
+  onClose: () => void;
+}) {
+  const toast = useToast();
   return (
     <Sheet
       open
       title="Add transaction"
       onClose={onClose}
-      footer={
-        <Button variant="secondary" fullWidth onClick={onClose}>
-          Close
-        </Button>
-      }
+      footer={<TransactionFormFooter onCancel={onClose} />}
     >
-      <p className="m-0 text-sm text-ink-2">The transaction form is coming soon.</p>
+      <TransactionForm
+        database={database}
+        onSaved={() => {
+          toast({ message: 'Expense saved' });
+          onClose();
+        }}
+      />
     </Sheet>
   );
 }

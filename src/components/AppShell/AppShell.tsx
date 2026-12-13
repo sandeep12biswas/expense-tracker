@@ -47,7 +47,7 @@ export function AppShell({ database, engine, syncBadge, dueCount = 0, children }
       </div>
       <BottomNav dueCount={dueCount} />
       <Fab onClick={openAdd} />
-      {adding && <AddTransactionDialog onClose={closeAdd} />}
+      {adding && <AddTransactionDialog database={database} onClose={closeAdd} />}
     </div>
   );
 }

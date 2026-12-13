@@ -5,6 +5,9 @@ import { expect, test, type Page } from '@playwright/test';
 // sample second brand (US-007). Any unexpected diff fails CI.
 // Update baselines on purpose with: npx playwright test --project visual --project visual-brand --update-snapshots
 
+// No service worker: its "Ready to work offline" toast appears at a random moment.
+test.use({ serviceWorkers: 'block' });
+
 const SPECIMENS = ['button', 'field', 'segmented', 'badges', 'banner', 'toast', 'empty-state'];
 
 /** Loads every font face up front: native controls can paint before a weight they use loads. */
